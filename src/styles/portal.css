@@ -236,11 +236,23 @@
   flex-shrink: 0;
 }
 /* Em tela estreita os botoes nao cabem ao lado do badge: viram uma linha propria */
+.portal-accordion-etapa {
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255,255,255,.05);
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* Em tela estreita cada bloco ganha sua linha; sem o order, o status iria
+   para antes da data, que é onde o navegador o encontra no html */
 @media (max-width: 600px) {
   .portal-accordion-header { flex-wrap: wrap; }
   .portal-accordion-info   { order: 1; flex: 1 1 auto; }
   .portal-accordion-right  { order: 2; }
-  .portal-accordion-acoes  { order: 3; width: 100%; margin-top: 10px; }
+  .portal-accordion-etapa  { order: 3; margin-top: 8px; }
+  .portal-accordion-acoes  { order: 4; width: 100%; margin-top: 8px; }
   .portal-accordion-acoes .portal-btn { flex: 1; }
 }
 .portal-accordion-total {

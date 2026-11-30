@@ -2,6 +2,26 @@ import { useState } from 'react'
 import { linkRastreio } from '../../lib/rastreio'
 import { siteUrl } from '../../lib/siteUrl'
 
+// Status do romaneio, na ordem em que acontecem. O portal mostra o MENOS
+// avançado do grupo: é o que ainda falta resolver.
+const ETAPAS_ROMANEIO = [
+  { chave: 'preparando',      texto: 'Em separação',                           cor: 'var(--p-muted)'  },
+  { chave: 'pronto',          texto: 'Pronto · aguardando pagamento do frete', cor: 'var(--p-yellow)' },
+  { chave: 'frete_cotado',    texto: 'Frete calculado · aguardando pagamento', cor: 'var(--p-yellow)' },
+  { chave: 'frete_pago',      texto: 'Frete pago',                             cor: 'var(--p-blue)'   },
+  { chave: 'etiqueta_gerada', texto: 'Etiqueta gerada',                        cor: 'var(--p-blue)'   },
+  { chave: 'despachado',      texto: 'Despachado',                             cor: 'var(--p-green)'  },
+  { chave: 'em_transito',     texto: 'A caminho',                              cor: 'var(--p-green)'  },
+  { chave: 'entregue',        texto: 'Entregue',                               cor: 'var(--p-green)'  },
+]
+
+function etapaDoGrupo(pecas) {
+  const indices = pecas
+    .map(p => ETAPAS_ROMANEIO.findIndex(e => e.chave === p.status_romaneio))
+    .filter(i => i >= 0)
+  return indices.length ? ETAPAS_ROMANEIO[Math.min(...indices)] : null
+}
+
 const STATUS_LABEL = {
   PENDENTE:  'Pendente',
   ENVIADO:   'Enviado',
@@ -82,6 +102,7 @@ function AccordionGroup({ data, pecas, getStatusOverride, debito }) {
     } catch { return data }
   })()
 
+  const etapa = etapaDoGrupo(pecas)
   const pago = debito?.status_pagamento === 'PAGO'
   const reciboUrl = debito ? siteUrl(`/recibo/${debito.id}`) : null
 
@@ -110,6 +131,12 @@ function AccordionGroup({ data, pecas, getStatusOverride, debito }) {
               {pago ? 'Recibo' : 'Pagar'}
             </a>
           </div>
+        )}
+
+        {etapa && (
+          <span className="portal-accordion-etapa" style={{ color: etapa.cor }}>
+            {etapa.texto}
+          </span>
         )}
 
         <div className="portal-accordion-right">

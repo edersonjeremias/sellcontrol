@@ -137,6 +137,27 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 30/11/2026 — a cliente vê em que pé está o pacote
+
+A peça já separada ficava na sacolinha sem sinal nenhum: não dava para saber
+se faltava pagar o frete, se já tinha sido postada ou se estava a caminho — a
+cliente perguntava no WhatsApp.
+[20261130](supabase/migrations/20261130_sacolinha_status_romaneio.sql) soma
+`status_romaneio` ao retorno de `portal_get_minha_sacolinha`, e o cabeçalho do
+grupo mostra a etapa em palavras da cliente: **Pronto · aguardando pagamento
+do frete**, Frete pago, Etiqueta gerada, Despachado, A caminho, Entregue.
+
+Quando o grupo tem peças em romaneios diferentes, aparece a etapa **menos
+avançada** — é a que ainda falta resolver, e prometer a mais adiantada seria
+mentir sobre metade do pedido.
+
+No celular o status ganha linha própria: sem `order` no CSS ele subiria para
+antes da data, porque é onde está no html.
+
+Também da mesma rodada: a busca da sacolinha (multi-termo, sem acento) e o
+botão **Encerrar Sacolinha** com a linha "Solicitar envio" embaixo — cliente
+não entendia o que "encerrar" queria dizer.
+
 ### 27/11/2026 (3) — filtros de Produtos foram para a engrenagem
 
 Sem estoque, Inativos e Na loja saíram do cabeçalho e entraram no modal da
