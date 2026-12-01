@@ -137,6 +137,31 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (6) — horário flexível, para quem não tem hora fixa de entrar
+
+A jornada é uma só por funcionário e todo dia era medido contra ela: quem
+entra às 13h num dia e às 8h no outro aparecia com **Atraso 332min** num dia
+de trabalho normal — número falso num documento que a funcionária assina.
+
+Escala por dia da semana não resolveria: não há dia fixo para o turno da
+tarde. A marcação `funcionarios.horario_flexivel` troca o critério — a pessoa
+deixa de ter atraso apontado, e o que se cobra passa a ser a **carga do dia**
+e o **intervalo de almoço**. Os horários da jornada continuam no cadastro
+porque são eles que definem quantas horas valem o dia e qual o almoço mínimo;
+só deixam de ser hora marcada para entrar.
+
+Conferido com dois dias reais: 19/11 (13:32–23:49) sai de 332 minutos de
+atraso para zero, mantendo o saldo de +1h31 e o aviso de almoço curto; 24/11
+(08:32) sai de 32 para zero.
+
+Também nessa rodada: dia com saída depois das 22h ou entrada antes das 5h
+ganha a observação **Noturno**. Depois das 22h a hora vale mais (CLT art. 73)
+e o sistema **não calcula** esse adicional — a marca existe para o dia não
+passar batido no fechamento.
+
+Migration:
+[20261201b_rh_horario_flexivel](supabase/migrations/20261201b_rh_horario_flexivel.sql).
+
 ### 01/12/2026 (5) — ponto recusa a volta do almoço antes da hora
 
 Uma funcionária voltou do almoço em 21 minutos e o ponto aceitou. A CLT

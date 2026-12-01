@@ -80,7 +80,9 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
   doc.text('Jornada:', larg / 2 + 10, y)
   doc.setFont('helvetica', 'normal')
   doc.text(
-    jornada.texto
+    jornada.flexivel
+      ? fmtHoras(jornada.horas) + '/dia (horário flexível)'
+      : jornada.texto
       ? `${jornada.texto}  (${fmtHoras(jornada.horas)}/dia)`
       : `${fmtHoras(jornada.horas || funcionario.carga_horaria_diaria || 8)}/dia`,
     larg / 2 + 26, y,
@@ -100,6 +102,7 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
     if (d.atrasoMin)   obs.push(`Atraso ${d.atrasoMin}min`)
     if (d.trocado)     obs.push('Batidas fora de ordem')
     if (d.intervaloCurto) obs.push('Intervalo ' + d.intervaloMin + 'min')
+    if (d.noturno)     obs.push('Noturno')
     if (d.dentroTolerancia) obs.push(`Tolerância ${Math.round(Math.abs(d.saldoBruto) * 60)}min`)
     if (d.incompleto)  obs.push('Batida faltando')
     if (Object.keys(d.ajustadas || {}).length) obs.push('Ajuste')

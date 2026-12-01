@@ -19,7 +19,7 @@ const FORM_VAZIO = {
   cargo: '', setor: '', nome_live: '', comissao_percentual: '',
   hora_entrada: '08:00', hora_saida_almoco: '12:00',
   hora_volta_almoco: '13:00', hora_saida: '17:00', tolerancia_minutos: 10,
-  intervalo_minimo_minutos: '',
+  intervalo_minimo_minutos: '', horario_flexivel: false,
   data_admissao: '', data_demissao: '',
   salario: '', tipo_contrato: 'CLT', dia_pagamento: '',
   chave_pix: '', banco: '', endereco: '',
@@ -68,6 +68,7 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
       hora_saida:        hhmm(f.hora_saida,        '17:00'),
       tolerancia_minutos: f.tolerancia_minutos ?? 10,
       intervalo_minimo_minutos: f.intervalo_minimo_minutos ?? '',
+      horario_flexivel: f.horario_flexivel === true,
       data_admissao: f.data_admissao || '', data_demissao: f.data_demissao || '',
       salario: valorParaInput(f.salario), tipo_contrato: f.tipo_contrato || 'CLT',
       dia_pagamento: f.dia_pagamento ?? '',
@@ -111,6 +112,7 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
         hora_saida:         form.hora_saida || null,
         tolerancia_minutos: form.tolerancia_minutos === '' ? 10 : Number(form.tolerancia_minutos) || 0,
         intervalo_minimo_minutos: form.intervalo_minimo_minutos === '' ? null : Number(form.intervalo_minimo_minutos) || 0,
+        horario_flexivel: !!form.horario_flexivel,
         // Guardado junto para quem lê só as horas do dia (VT, espelho antigo)
         carga_horaria_diaria: jornadaDoForm.horas,
         data_admissao:  form.data_admissao || null,
@@ -362,6 +364,16 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
                 É esta jornada que o espelho de ponto usa para apurar saldo e atraso.
                 Deixe almoço em branco para quem não tem intervalo.
               </p>
+
+              <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
+                <input type="checkbox" checked={form.horario_flexivel}
+                  onChange={e => setForm(p => ({ ...p, horario_flexivel: e.target.checked }))}
+                  style={{ width:14, height:14 }} />
+                Horário flexível
+                <span style={{ fontWeight:400, fontSize:11, color:'var(--muted)' }}>
+                  — entra a hora que precisar; cobra as {fmtHoras(jornadaDoForm.horas)} do dia e o almoço, mas não aponta atraso
+                </span>
+              </label>
             </Campo>
 
             <Campo label="Dias de trabalho na semana" span={2}>

@@ -96,12 +96,18 @@ export function jornadaDe(func = {}) {
   const intervaloMinutos = (saidaAlmoco != null && voltaAlmoco != null)
     ? Math.max(0, voltaAlmoco - saidaAlmoco) : 60
 
+  // Horário flexível: os horários continuam valendo como carga do dia e como
+  // intervalo mínimo, mas deixam de ser hora marcada para entrar. Sem isso,
+  // quem entra às 13h num dia e às 8h no outro acumula atraso que não existe.
+  const flexivel = func.horario_flexivel === true
+
   return {
     entrada, saidaAlmoco, voltaAlmoco, saida,
     horas,
     intervaloMinutos,
+    flexivel,
     tolerancia: Number.isFinite(Number(func.tolerancia_minutos)) ? Number(func.tolerancia_minutos) : 10,
-    texto,
+    texto: flexivel ? null : texto,
   }
 }
 
@@ -318,6 +324,12 @@ export function montarEspelho({
     // produzia dias com horas negativas e saldo absurdo, como -12h56 em um
     // dia de 8 horas. O trecho vira zero e o dia fica marcado para conferir.
     const trocado = manha < 0 || tarde < 0 || direto < 0
+
+    // Depois das 22h a hora vale mais (CLT art. 73): marca o dia para
+    // conferencia, porque o calculo do adicional nao e feito aqui.
+    const saiuNoturno = horarios.SAIDA && new Date(horarios.SAIDA).getHours() >= 22
+    const entrouNoturno = horarios.ENTRADA && new Date(horarios.ENTRADA).getHours() < 5
+    const noturno = Boolean(saiuNoturno || entrouNoturno)
     const trabalhadas = Number(
       (Math.max(0, manha) + Math.max(0, tarde) + Math.max(0, direto)).toFixed(2)
     )
@@ -347,7 +359,7 @@ export function montarEspelho({
 
     // Atraso na entrada, respeitando a tolerância do cadastro
     let atrasoMin = 0
-    if (diaUtil && horarios.ENTRADA && jornada.entrada != null) {
+    if (diaUtil && !jornada.flexivel && horarios.ENTRADA && jornada.entrada != null) {
       const bateu = new Date(horarios.ENTRADA)
       const diff  = (bateu.getHours() * 60 + bateu.getMinutes()) - jornada.entrada
       if (diff > jornada.tolerancia) atrasoMin = diff
@@ -386,6 +398,7 @@ export function montarEspelho({
       saldoBruto:  diferenca,
       saldo:       dentroTolerancia ? 0 : diferenca,
       trocado,
+      noturno,
       // Dia abonado não é falta: é dia que a lei manda pagar
       falta:       diaUtil && semBatida && !futuro && abonadas <= 0,
       incompleto:  !semBatida && TIPOS_BATIDA.some(t => !horarios[t]),
@@ -399,6 +412,7 @@ export function montarEspelho({
     atrasos:     acc.atrasos     + (d.atrasoMin ? 1 : 0),
     trocados:    acc.trocados    + (d.trocado ? 1 : 0),
     intervalosCurtos: acc.intervalosCurtos + (d.intervaloCurto ? 1 : 0),
+    noturnos:    acc.noturnos    + (d.noturno ? 1 : 0),
     atrasoMin:   acc.atrasoMin   + d.atrasoMin,
     // Hora em feriado ou folga é paga de outro jeito: separada à parte
     horasNaoUteis: acc.horasNaoUteis + (!d.diaUtil ? d.trabalhadas : 0),
@@ -412,7 +426,7 @@ export function montarEspelho({
   }), {
     previstas: 0, trabalhadas: 0, faltas: 0, atrasos: 0, atrasoMin: 0,
     horasNaoUteis: 0, saldo: 0, diasTolerados: 0, minutosTolerados: 0, trocados: 0,
-    horasAbonadas: 0, diasAbonados: 0, intervalosCurtos: 0,
+    horasAbonadas: 0, diasAbonados: 0, intervalosCurtos: 0, noturnos: 0,
   })
 
   return {
