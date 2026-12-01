@@ -676,6 +676,15 @@ export default function ComissoesPage() {
             padding: 0 !important;
           }
 
+          /* O projeto nao usa Tailwind: "print:hidden" e classe morta, entao
+             o card escuro de Comissao por vendedora entrava no PDF. A regra
+             abaixo faz a classe valer de verdade na impressao. */
+          [class~="print:hidden"],
+          [class~="print:hidden"] * {
+            display: none !important;
+            visibility: hidden !important;
+          }
+
           /* Input vira texto no PDF */
           input {
             border: none !important;

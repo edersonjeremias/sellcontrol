@@ -137,6 +137,28 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (9) — PDF de comissões saía com o card escuro no fim
+
+O PDF do Relatório de Comissões terminava com um retângulo preto: era o card
+**Comissão por vendedora**, da tela, entrando na folha. Ele já tinha
+`className="print:hidden"` — só que **o projeto não usa Tailwind**, então a
+classe nunca existiu e não escondia nada. Na tela ninguém notava; na
+impressão, o card está dentro de `[data-print-area]`, e a regra
+`[data-print-area] * { visibility: visible }` o trazia junto, com o fundo
+escuro e o botão "Lançar no RH".
+
+A regra `[class~="print:hidden"]` entrou no bloco `@media print` da página e
+faz a classe valer de verdade (seletor por atributo, sem precisar escapar o
+`:` dentro do template literal). Vale para os dois usos do arquivo: o card e a
+barra de filtros.
+
+**Classe utilitária de framework que o projeto não tem é classe morta** — o
+`hidden print:block` do cabeçalho do relatório é o mesmo caso ao contrário: o
+título aparece na tela porque `hidden` também não existe. Em código novo, use
+`.no-print` do [index.css](src/index.css), que é o padrão do projeto.
+
+Só front. Sem migration.
+
 ### 01/12/2026 (8) — a ocorrência mostra em que acerto o desconto caiu
 
 O desconto nasce com a **data da ocorrência**, então a falta de 10/11 cai no
