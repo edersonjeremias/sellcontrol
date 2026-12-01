@@ -142,13 +142,13 @@ Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 [20261130b](supabase/migrations/20261130b_sacolinha_alinha_enviado.sql) alinha
 o portal com a Expedição em duas regras que divergiam:
 
-- O portal exigia  para dar a peça como enviada — critério que
-  **eu** introduzi em 20261117b para separar o  da cobrança. Só que
+- O portal exigia `data_envio` para dar a peça como enviada — critério que
+  **eu** introduzi em 20261117b para separar o `ENVIADO` da cobrança. Só que
   baixa manual (dropdown da Expedição ou SQL) não grava data nenhuma: a peça
   sumia da Expedição e ficava presa na sacolinha da cliente. Agora vale o
-  mesmo critério do painel —  é baixa de expedição,  em
+  mesmo critério do painel — `Enviado` é baixa de expedição, `ENVIADO` em
   maiúsculas é cobrança disparada.
--  faltava na lista de exclusão do portal. Saía da Expedição
+- `Crédito gerado` faltava na lista de exclusão do portal. Saía da Expedição
   e continuava na sacolinha.
 
 A comparação passou a ignorar acento, como
