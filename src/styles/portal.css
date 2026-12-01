@@ -515,10 +515,156 @@
   cursor: pointer;
 }
 
+
+/* ── Botão de contato flutuante ──
+   Acompanha a cliente em todas as abas: ela pergunta de onde estiver, sem
+   perder a sacolinha de vista. Fundo sólido como os botões de Vendas, porque
+   translúcido sobre a lista de peças não se enxerga. */
+.portal-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 400;
+  height: 56px;
+  min-width: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 28px;
+  background: var(--p-blue);
+  color: #0f0f0f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5);
+  transition: transform .12s, filter .2s, gap .2s, padding .2s;
+}
+.portal-fab:hover  { filter: brightness(1.08); }
+.portal-fab:active { transform: scale(0.94); }
+
+/* O texto só cabe no computador; no celular o botão fica redondo */
+.portal-fab-texto {
+  font-size: 14px;
+  font-weight: 700;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width .2s;
+}
+@media (hover: hover) and (min-width: 640px) {
+  .portal-fab:hover { padding: 0 22px 0 18px; gap: 9px; }
+  .portal-fab:hover .portal-fab-texto { max-width: 160px; }
+}
+
+/* Badge do que a loja respondeu e ela ainda não leu */
+.portal-fab-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--p-red);
+  color: #1a1a1a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  border: 2px solid var(--p-bg);
+  box-sizing: content-box;
+}
+/* Mensagem nova pulsa uma vez a cada 2,5s — sinal sem virar pisca-pisca */
+.portal-fab.tem-novas { animation: portal-fab-pulso 2.5s ease-out infinite; }
+@keyframes portal-fab-pulso {
+  0%        { box-shadow: 0 10px 26px rgba(0,0,0,.5), 0 0 0 0   rgba(138,180,248,.45); }
+  40%, 100% { box-shadow: 0 10px 26px rgba(0,0,0,.5), 0 0 0 14px rgba(138,180,248,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-fab.tem-novas { animation: none; }
+  .portal-fab { transition: none; }
+}
+
+/* ── Painel de contato ──
+   Tela cheia no celular; no computador, uma janela ancorada no canto do
+   botão, como os chats de atendimento. */
+.portal-chat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(0,0,0,.72);
+  display: flex;
+}
+.portal-chat-painel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--p-bg);
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .portal-chat-overlay {
+    background: rgba(0,0,0,.5);
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 16px 16px;
+  }
+  .portal-chat-painel {
+    width: 420px;
+    height: min(640px, calc(100vh - 110px));
+    border: 1px solid var(--p-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+}
+.portal-chat-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px 14px 18px;
+  background: var(--p-header);
+  border-bottom: 1px solid var(--p-border);
+  flex-shrink: 0;
+}
+.portal-chat-titulo {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--p-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-chat-fechar {
+  background: none;
+  border: none;
+  color: var(--p-muted);
+  font-size: 26px;
+  line-height: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.portal-chat-fechar:hover { color: var(--p-text); background: rgba(255,255,255,.06); }
+/* position:relative porque a thread de mensagens se ancora neste bloco */
+.portal-chat-corpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* ── Toast ── */
 .portal-toast-container {
   position: fixed;
-  bottom: 20px;
+  /* acima do botão de contato, que mora no mesmo canto e não some */
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   right: 16px;
   z-index: 9999;
   display: flex;

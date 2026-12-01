@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { usePortalAuth } from '../../context/PortalAuthContext'
 import { portalGetConversas } from '../../services/conversasService'
+import ContatoFlutuante from '../../components/portal/ContatoFlutuante'
 import MinhaSacolinha from './MinhaSacolinha'
 import MeuCadastro    from './MeuCadastro'
 import MeuContato     from './MeuContato'
@@ -21,18 +22,19 @@ export default function PortalDashboard({ nomeEmpresa = 'Portal' }) {
   const [totalNovas, setTotalNovas] = useState(0)
 
   // Busca total de mensagens não lidas
+  const buscarNovas = useCallback(async () => {
+    try {
+      const convs = await portalGetConversas()
+      const total = convs.reduce((s, c) => s + (c.nao_lidas_cliente || 0), 0)
+      setTotalNovas(total)
+    } catch {}
+  }, [])
+
   useEffect(() => {
-    async function buscarNovas() {
-      try {
-        const convs = await portalGetConversas()
-        const total = convs.reduce((s, c) => s + (c.nao_lidas_cliente || 0), 0)
-        setTotalNovas(total)
-      } catch {}
-    }
     buscarNovas()
     const interval = setInterval(buscarNovas, 30000) // atualiza a cada 30s
     return () => clearInterval(interval)
-  }, [])
+  }, [buscarNovas])
 
   return (
     <div>
@@ -81,6 +83,15 @@ export default function PortalDashboard({ nomeEmpresa = 'Portal' }) {
         {aba === 'contato'   && <MeuContato onAtualizar={() => setTotalNovas(0)} nomeEmpresa={nomeEmpresa} />}
         {aba === 'cadastro'  && <MeuCadastro />}
       </div>
+
+      {/* Atalho para o contato de qualquer aba. Some quando a aba Contato já
+          está aberta: seria o mesmo botão duas vezes na tela. */}
+      <ContatoFlutuante
+        nomeEmpresa={nomeEmpresa}
+        naoLidas={totalNovas}
+        escondido={aba === 'contato'}
+        onFechado={buscarNovas}
+      />
     </div>
   )
 }

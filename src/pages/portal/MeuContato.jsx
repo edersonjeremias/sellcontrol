@@ -32,7 +32,7 @@ const STATUS_COR = {
 }
 
 // ── Thread de mensagens ────────────────────────────────────────
-function ThreadConversa({ conversa, instagram, onVoltar, nomeEmpresa }) {
+function ThreadConversa({ conversa, instagram, onVoltar, nomeEmpresa, emModal }) {
   const toast = usePortalToast()
   const [msgs, setMsgs]       = useState([])
   const [texto, setTexto]     = useState('')
@@ -59,6 +59,7 @@ function ThreadConversa({ conversa, instagram, onVoltar, nomeEmpresa }) {
 
   // Previne scroll da página quando teclado abre
   useEffect(() => {
+    if (emModal) return   // no painel quem trava o fundo é o próprio modal
     const preventScroll = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         e.preventDefault()
@@ -66,7 +67,7 @@ function ThreadConversa({ conversa, instagram, onVoltar, nomeEmpresa }) {
     }
     window.addEventListener('touchmove', preventScroll, { passive: false })
     return () => window.removeEventListener('touchmove', preventScroll)
-  }, [])
+  }, [emModal])
 
   async function enviar() {
     if ((!texto.trim() && !anexos.temAnexos) || enviando) return
@@ -85,7 +86,9 @@ function ThreadConversa({ conversa, instagram, onVoltar, nomeEmpresa }) {
   const cor = STATUS_COR[conversa.coluna] || '#8ab4f8'
 
   return (
-    <div style={{ position:'fixed', top:'104px', left:0, right:0, bottom:0, display:'flex', flexDirection:'column', background:'var(--p-bg)' }}>
+    <div style={emModal
+      ? { position:'absolute', inset:0, display:'flex', flexDirection:'column', background:'var(--p-bg)', zIndex:2 }
+      : { position:'fixed', top:'104px', left:0, right:0, bottom:0, display:'flex', flexDirection:'column', background:'var(--p-bg)' }}>
       {/* Header */}
       <div style={{ position:'sticky', top:0, zIndex:99, display:'flex', alignItems:'center', gap:10, padding:'12px 16px', borderBottom:'1px solid var(--p-border)', flexShrink:0, background:'var(--p-bg)' }}>
         <button onClick={onVoltar} style={{ background:'none', border:'none', color:'var(--p-blue)', cursor:'pointer', fontSize:18, lineHeight:1, padding:0 }}>←</button>
@@ -257,7 +260,7 @@ function NovaConversa({ onEnviada, onCancelar }) {
 }
 
 // ════════════════════════════════════════════════════════════════
-export default function MeuContato({ onAtualizar, nomeEmpresa }) {
+export default function MeuContato({ onAtualizar, nomeEmpresa, emModal = false }) {
   const toast = usePortalToast()
   const [conversas,   setConversas]   = useState([])
   const [loading,     setLoading]     = useState(true)
@@ -284,10 +287,12 @@ export default function MeuContato({ onAtualizar, nomeEmpresa }) {
   if (loading) return <div className="portal-loading">Carregando…</div>
 
   return (
-    <div style={{ position:'relative', minHeight:'calc(100vh - 104px)' }}>
+    <div style={emModal
+      ? { position:'relative', height:'100%', display:'flex', flexDirection:'column', overflow:'hidden' }
+      : { position:'relative', minHeight:'calc(100vh - 104px)' }}>
 
       {tela === 'nova' && (
-        <div className="portal-content">
+        <div className="portal-content" style={emModal ? { flex:1, overflowY:'auto', minHeight:0 } : undefined}>
           <NovaConversa
             onEnviada={() => { carregar(); setTela('lista') }}
             onCancelar={() => setTela('lista')}
@@ -298,6 +303,7 @@ export default function MeuContato({ onAtualizar, nomeEmpresa }) {
       {tela === 'thread' && selConv && (
         <ThreadConversa
           conversa={selConv}
+          emModal={emModal}
           nomeEmpresa={nomeEmpresa}
           onVoltar={() => { setTela('lista'); carregar() }}
         />
@@ -306,7 +312,7 @@ export default function MeuContato({ onAtualizar, nomeEmpresa }) {
       {tela === 'lista' && (
         <>
           {/* Botão nova mensagem - FIXO */}
-          <div style={{ position:'sticky', top:'104px', zIndex:98, background:'var(--p-bg)', padding:'14px 16px', borderBottom:'1px solid var(--p-border)' }}>
+          <div style={{ position:'sticky', top: emModal ? 0 : '104px', zIndex:98, background:'var(--p-bg)', padding:'14px 16px', borderBottom:'1px solid var(--p-border)', flexShrink:0 }}>
             <button onClick={() => setTela('nova')} className="portal-btn portal-btn-green"
               style={{ width:'100%', fontSize:14, padding:'12px' }}>
               Nova Mensagem / Contato
@@ -314,7 +320,9 @@ export default function MeuContato({ onAtualizar, nomeEmpresa }) {
           </div>
 
           {/* Lista de conversas - SEM espaço extra */}
-          <div style={{ padding:'14px 16px 0', maxHeight:'calc(100vh - 220px)', overflowY:'auto' }}>
+          <div style={emModal
+            ? { padding:'14px 16px', flex:1, minHeight:0, overflowY:'auto' }
+            : { padding:'14px 16px 0', maxHeight:'calc(100vh - 220px)', overflowY:'auto' }}>
             {conversas.length === 0 ? (
               <div className="portal-empty" style={{ color:'var(--p-muted)' }}>
                 Nenhuma conversa ainda. Clique em "Nova Mensagem" para entrar em contato.

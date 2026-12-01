@@ -137,6 +137,30 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 30/11/2026 (3) — botão de contato acompanha a cliente em todas as abas
+
+Para escrever para a loja, a cliente tinha que sair da aba em que estava e
+perder de vista a peça ou o frete sobre o qual ia perguntar. Agora um botão
+redondo fixo no canto inferior direito abre o contato num painel — tela cheia
+no celular, janela ancorada no canto no computador, como chat de atendimento.
+
+O painel **não é uma segunda tela de contato**:
+[ContatoFlutuante](src/components/portal/ContatoFlutuante.jsx) monta o próprio
+`MeuContato`, que ganhou a prop `emModal`. Ela só troca o que estava amarrado à
+janela — `position: fixed` em `top: 104px` (a altura do cabeçalho do portal) e
+`maxHeight: calc(100vh - 220px)` — por medidas do painel. Duas cópias da lista
+de conversas divergiriam na primeira mudança.
+
+O botão mostra o badge de mensagens não lidas, pulsa de leve quando há
+resposta nova (com `prefers-reduced-motion` respeitado) e **some na aba
+Contato**, onde seria o mesmo botão duas vezes.
+
+O toast do portal subiu para `bottom: 88px`: dividia o canto com o botão, que
+agora não sai da tela.
+
+Não entra no catálogo de módulos: é atalho para uma aba do recurso `portal`,
+que já é vendido. Só front. Sem migration.
+
 ### 30/11/2026 (2) — peça baixada à mão não saía da sacolinha
 
 [20261130b](supabase/migrations/20261130b_sacolinha_alinha_enviado.sql) alinha
