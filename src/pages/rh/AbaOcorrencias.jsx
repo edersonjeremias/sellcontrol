@@ -5,6 +5,7 @@ import {
   getOcorrencias, salvarOcorrencia, excluirOcorrencia,
   getFeriados, salvarFeriado, excluirFeriado,
   TIPOS_OCORRENCIA, LABEL_OCORRENCIA, competenciaCurta, getDescontosDeOcorrencias,
+  competenciaDe, somarMesesCompetencia,
 } from '../../services/rhService'
 import { valorDescontoOcorrencia } from '../../services/pontoService'
 import { S, Campo, Modal, ModalConfirma, IconEdit, IconTrash } from './RhUI'
@@ -14,6 +15,7 @@ const HOJE = isoLocal(new Date())
 const FORM_VAZIO = {
   funcionario_id: '', data: HOJE, tipo: 'FALTA', minutos: '',
   justificada: false, descontar: true, valor_desconto: '', observacao: '',
+  competencia_pagamento: '',
 }
 
 const COR_TIPO = {
@@ -94,6 +96,7 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
       justificada:    !!o.justificada,
       descontar:      o.descontar !== false,
       valor_desconto: valorParaInput(o.valor_desconto),
+      competencia_pagamento: String(o.competencia_pagamento || '').slice(0, 7),
       observacao:     o.observacao || '',
     })
     setModal(o)
@@ -113,6 +116,7 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
         justificada:    form.justificada,
         descontar:      form.descontar,
         valor_desconto: parseValor(form.valor_desconto),
+        competencia_pagamento: acertoDoForm + '-01',
         observacao:     form.observacao.trim() || null,
       })
       showToast(modal === 'novo' ? 'Ocorrência registrada!' : 'Ocorrência atualizada!', 'success')
@@ -163,6 +167,12 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
   // calcular de cabeça, e o campo continua editável para o caso de acordo.
   const funcDoForm = funcionarios.find(f => f.id === form.funcionario_id)
   const sugestao   = valorDescontoOcorrencia(funcDoForm, { tipo: form.tipo, minutos: form.minutos })
+
+  // Comissão e horas extras do mês caem no acerto seguinte, que é quando a
+  // folha sai; o desconto da falta tem que seguir o mesmo caminho, senão
+  // fica parado num acerto já fechado.
+  const acertoPadrao = somarMesesCompetencia(competenciaDe(form.data || HOJE), 1).slice(0, 7)
+  const acertoDoForm = form.competencia_pagamento || acertoPadrao
 
   // Preenche sozinho enquanto o campo estiver vazio; valor digitado manda
   useEffect(() => {
@@ -375,6 +385,14 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
                 style={S.inp} placeholder="0,00" inputMode="numeric" />
             </Campo>
           </div>
+
+          {form.descontar && parseValor(form.valor_desconto) > 0 && (
+            <Campo label="Descontar no acerto de">
+              <input type="month" value={acertoDoForm}
+                onChange={e => setForm(p => ({ ...p, competencia_pagamento: e.target.value }))}
+                style={S.inp} />
+            </Campo>
+          )}
 
           {form.descontar && sugestao.valor > 0 && (
             <p style={{ fontSize:11, color:'var(--muted)', margin:'-4px 0 0' }}>

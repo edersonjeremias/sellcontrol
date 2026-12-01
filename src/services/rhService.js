@@ -623,6 +623,8 @@ async function sincronizarDescontoDaOcorrencia(tenantId, oc) {
     return
   }
 
+  const acerto = oc.competencia_pagamento || competenciaDe(oc.data)
+
   const descricao = `${LABEL_OCORRENCIA[oc.tipo] || oc.tipo} em ${fmtData(oc.data)}` +
     (Number(oc.minutos) > 0 ? ` (${oc.minutos} min)` : '')
 
@@ -633,8 +635,11 @@ async function sincronizarDescontoDaOcorrencia(tenantId, oc) {
     tipo:           'DESCONTO',
     descricao,
     valor,
-    data_prevista:  oc.data,
-    competencia:    competenciaDe(oc.data),
+    // O acerto e o escolhido na ocorrencia; sem ele, o mes da falta.
+    // A data do lancamento segue o acerto para os dois nao se contradizerem
+    // num filtro por periodo.
+    data_prevista:  acerto,
+    competencia:    acerto,
   }
 
   if (existente?.id) {

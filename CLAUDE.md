@@ -159,6 +159,29 @@ título aparece na tela porque `hidden` também não existe. Em código novo, us
 
 Só front. Sem migration.
 
+### 01/12/2026 (11) — o desconto da falta escolhe em que acerto entra
+
+Comissão e horas extras de novembro caem no acerto de dezembro, que é quando
+a folha sai. O desconto da falta nascia no acerto do **próprio mês** — então a
+falta de 10/11 ficou parada num acerto já fechado e não foi descontada do
+pagamento. Incoerência minha: fiz o desconto antes e não voltei para alinhá-lo
+quando as horas extras definiram a regra.
+
+A ocorrência ganhou **Descontar no acerto de**, com o mês seguinte como padrão
+e o campo à vista — nem sempre é o mês seguinte: falta no começo do mês pode
+entrar no acerto do próprio mês, se a folha ainda não saiu.
+
+`data_prevista` do lançamento passou a seguir o acerto escolhido, em vez da
+data da ocorrência: com os dois apontando para meses diferentes, o mesmo
+desconto aparecia num filtro por período e sumia no filtro por acerto — que
+foi exatamente como o problema apareceu.
+
+As ocorrências que já existem são preenchidas com o mês da própria ocorrência,
+o comportamento de até agora, para nenhum desconto mudar de acerto sozinho.
+
+Migration:
+[20261201f_rh_ocorrencia_acerto](supabase/migrations/20261201f_rh_ocorrencia_acerto.sql).
+
 ### 01/12/2026 (10) — horas noturnas e horas extras calculadas e lançadas
 
 O espelho marcava **Noturno** no dia mas não calculava nada, e as horas do mês
