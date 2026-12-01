@@ -137,6 +137,24 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 30/11/2026 (4) — "Etiqueta gerada" diz quem vem buscar
+
+Com a etiqueta paga, o grupo ficava parado em **Etiqueta gerada** sem dizer o
+que ainda faltava. Ao lado aparece agora um segundo chip, em amarelo:
+**Aguardando coleta Correios** ou **Aguardando coleta Transportadora**,
+conforme a `transportadora` que o romaneio guarda desde a escolha da cotação
+([atualizarRomaneioComFrete](src/services/melhorEnvioService.js)). O dado já
+vinha de `portal_get_minha_sacolinha` — faltava mostrar.
+
+Grupo com pacotes em transportadoras diferentes mostra só **Aguardando
+coleta**: é a única frase verdadeira para todos eles.
+
+Os dois chips passaram a morar num wrapper (`.portal-accordion-etapas`), que é
+quem leva o `order` no celular — com `order` em cada chip eles se separariam
+em torno da data.
+
+Só front. Sem migration.
+
 ### 30/11/2026 (3) — botão de contato acompanha a cliente em todas as abas
 
 Para escrever para a loja, a cliente tinha que sair da aba em que estava e

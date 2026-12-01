@@ -22,6 +22,28 @@ function etapaDoGrupo(pecas) {
   return indices.length ? ETAPAS_ROMANEIO[Math.min(...indices)] : null
 }
 
+// Entre a etiqueta e o despacho o pacote fica parado esperando quem leva.
+// Com a etiqueta já paga, "Etiqueta gerada" sozinho não diz o que falta.
+function textoColeta(transportadora) {
+  const nome = String(transportadora || '').toLowerCase()
+  // Vazio quando o grupo tem pacotes em transportadoras diferentes: aí a
+  // frase genérica é a única verdadeira para todos eles.
+  if (!nome) return 'Aguardando coleta'
+  if (nome.includes('correio')) return 'Aguardando coleta Correios'
+  return 'Aguardando coleta Transportadora'
+}
+
+// Transportadora das peças que estão nesta etapa — só quando é uma só.
+function transportadoraDaEtapa(pecas, chave) {
+  const nomes = [...new Set(
+    pecas
+      .filter(p => p.status_romaneio === chave)
+      .map(p => String(p.transportadora || '').trim())
+      .filter(Boolean)
+  )]
+  return nomes.length === 1 ? nomes[0] : ''
+}
+
 const STATUS_LABEL = {
   PENDENTE:  'Pendente',
   ENVIADO:   'Enviado',
@@ -103,6 +125,9 @@ function AccordionGroup({ data, pecas, getStatusOverride, debito }) {
   })()
 
   const etapa = etapaDoGrupo(pecas)
+  const coleta = etapa?.chave === 'etiqueta_gerada'
+    ? textoColeta(transportadoraDaEtapa(pecas, etapa.chave))
+    : null
   const pago = debito?.status_pagamento === 'PAGO'
   const reciboUrl = debito ? siteUrl(`/recibo/${debito.id}`) : null
 
@@ -134,9 +159,16 @@ function AccordionGroup({ data, pecas, getStatusOverride, debito }) {
         )}
 
         {etapa && (
-          <span className="portal-accordion-etapa" style={{ color: etapa.cor }}>
-            {etapa.texto}
-          </span>
+          <div className="portal-accordion-etapas">
+            <span className="portal-accordion-etapa" style={{ color: etapa.cor }}>
+              {etapa.texto}
+            </span>
+            {coleta && (
+              <span className="portal-accordion-etapa portal-accordion-coleta">
+                {coleta}
+              </span>
+            )}
+          </div>
         )}
 
         <div className="portal-accordion-right">
