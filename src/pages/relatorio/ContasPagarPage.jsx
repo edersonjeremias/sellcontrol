@@ -276,7 +276,9 @@ export default function ContasPagarPage() {
       // Ajusta filtro de status para mostrar o item recém salvo
       const statusSalvo = qa.pago ? 'PAGO' : 'A PAGAR'
       if (filtroSt !== 'Todos' && filtroSt !== statusSalvo) setFiltroSt('Todos')
-      setQa({ observacao:'', categoria:'', tipo_despesa:'Fixa', subcat:'', valor:'', data_vencimento:HOJE, pago:false })
+      // A data escolhida fica: lançar vários do mesmo dia não pode obrigar a
+      // remarcar o vencimento a cada inserção.
+      setQa(p => ({ observacao:'', categoria:'', tipo_despesa:'Fixa', subcat:'', valor:'', data_vencimento: p.data_vencimento || HOJE, pago:false }))
       setQaFreq('unica')
       setQaParcelas(1)
       qaDescRef.current?.focus()

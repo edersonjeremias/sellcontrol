@@ -137,6 +137,19 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 — data da barra rápida não volta mais para hoje
+
+Em Contas a Pagar, cada **Inserir** devolvia o vencimento para a data de hoje:
+quem estava lançando as despesas de um dia anterior remarcava a data a cada
+item. A data escolhida agora permanece até ser trocada. Descrição, valor,
+"Pago" e a repetição continuam sendo limpos — é o que muda de um lançamento
+para o outro.
+
+O reset virou atualização funcional (`setQa(p => ...)`) para ler a data que
+está no estado no momento do salvamento.
+
+Só front. Sem migration.
+
 ### 30/11/2026 (4) — "Etiqueta gerada" diz quem vem buscar
 
 Com a etiqueta paga, o grupo ficava parado em **Etiqueta gerada** sem dizer o
