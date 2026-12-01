@@ -159,6 +159,43 @@ título aparece na tela porque `hidden` também não existe. Em código novo, us
 
 Só front. Sem migration.
 
+### 01/12/2026 (10) — horas noturnas e horas extras calculadas e lançadas
+
+O espelho marcava **Noturno** no dia mas não calculava nada, e as horas do mês
+morriam ali: a folha era feita a mão. Agora o fechamento apura e lança em
+Vales e Pagamentos, **uma verba por linha** — somar as três numa só esconde a
+base de cálculo, que é o que o contador e a fiscalização pedem.
+
+O que a lei manda e está implementado:
+
+- **Janela noturna 22h–5h** (CLT art. 73), com o cruzamento da meia-noite
+  tratado — a janela é verificada contra o dia anterior, o próprio e o
+  seguinte, senão uma saída às 23h49 perderia parte do trecho.
+- **Hora reduzida**: 52min30s valem uma hora. É vantagem separada do
+  adicional e cumulativa com ele — 5h13 de relógio viram 5h58 de pagamento
+  antes de qualquer percentual.
+- **Hora extra noturna acumula os dois adicionais**, um sobre o outro.
+- **Adicional noturno** sozinho nas horas noturnas dentro da jornada: a hora
+  já está paga no salário, entra só o percentual.
+- A extra do dia é contada **primeiro como noturna**, porque a hora que
+  avança noite adentro é justamente a última.
+
+`modo` é a decisão que a lei deixa para a empresa, e o modal mostra as duas:
+hora extra é apurada **por dia** (13h41 em novembro), e abater um dia no outro
+só vale com **acordo de banco de horas** (saldo líquido 7h51). Sem o acordo, o
+modo `extras` é o correto.
+
+O divisor mensal sai da jornada (semanal ÷ 6 × 30 — de onde vêm as 220h de
+quem faz 44h) e **aparece na tela** junto do valor da hora, porque convenção
+coletiva pode mandar outro. Os percentuais ficam em `configuracoes`
+(`rh_adicional_extra`, `rh_adicional_noturno`), com os mínimos legais como
+padrão.
+
+Conferido com novembro: R$ 233,79 no modo extras, R$ 134,49 no modo saldo.
+
+Migration:
+[20261201e_rh_horas_a_pagar](supabase/migrations/20261201e_rh_horas_a_pagar.sql).
+
 ### 01/12/2026 (9) — recibo de pagamento saía com o CPF do dono
 
 O cabeçalho do recibo caía em `configuracoes.cpf_cnpj` quando não havia CNPJ,

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { isoLocal, dataLocal, diasTrabalhoSet, competenciaDe } from './rhService'
+import { isoLocal, dataLocal, diasTrabalhoSet, competenciaDe, formatarCompetencia } from './rhService'
 import { exigirTenant } from '../lib/tenant'
 
 const tid = (tenantId) => exigirTenant(tenantId, 'pontoService')
@@ -45,6 +45,46 @@ function horasEntre(a, b) {
   return (new Date(b) - new Date(a)) / 3600000
 }
 
+// ── Horário noturno (CLT art. 73) ──────────────────────────────
+// Para o trabalhador urbano, noturno é das 22h às 5h, e cada 52min30s
+// valem uma hora — a chamada hora reduzida. São duas vantagens
+// diferentes e cumulativas: a redução conta mais horas, e sobre elas
+// incide o adicional de 20%.
+export const NOTURNO_INICIO = 22        // hora local
+export const NOTURNO_FIM    = 5
+export const MIN_HORA_NOTURNA = 52.5    // minutos que valem 1 hora
+
+/** Horas de relógio de um trecho que caem dentro da janela noturna */
+function horasNoturnasEntre(inicio, fim) {
+  if (!inicio || !fim) return 0
+  const ini = new Date(inicio)
+  const f   = new Date(fim)
+  if (f <= ini) return 0
+
+  let total = 0
+  // A janela vira o dia, então olhamos a de ontem, a de hoje e a de amanhã
+  for (let desloc = -1; desloc <= 1; desloc++) {
+    const base = new Date(ini)
+    base.setDate(base.getDate() + desloc)
+
+    const janelaIni = new Date(base)
+    janelaIni.setHours(NOTURNO_INICIO, 0, 0, 0)
+    const janelaFim = new Date(base)
+    janelaFim.setDate(janelaFim.getDate() + 1)
+    janelaFim.setHours(NOTURNO_FIM, 0, 0, 0)
+
+    const de  = Math.max(ini.getTime(), janelaIni.getTime())
+    const ate = Math.min(f.getTime(),   janelaFim.getTime())
+    if (ate > de) total += (ate - de) / 3600000
+  }
+  return total
+}
+
+/** Horas noturnas já com a redução: 52min30s contam como uma hora */
+export function comReducaoNoturna(horasRelogio) {
+  return Number(((Number(horasRelogio) || 0) * 60 / MIN_HORA_NOTURNA).toFixed(2))
+}
+
 /** '08:00:00' → 480. Devolve null quando não há horário. */
 export function minutosDeHora(h) {
   if (!h) return null
@@ -54,6 +94,94 @@ export function minutosDeHora(h) {
 }
 
 const hhmm = (h) => String(h || '').slice(0, 5)
+
+/**
+ * Quanto a empresa deve pelas horas do mês, separado como a folha pede.
+ *
+ * Três verbas diferentes, que a lei não deixa somar numa só:
+ *
+ * - **Hora extra diurna** — adicional mínimo de 50% (CF art. 7º, XVI).
+ * - **Hora extra noturna** — leva o adicional de hora extra *e* o noturno,
+ *   um sobre o outro, porque são direitos distintos.
+ * - **Adicional noturno** sobre as horas da jornada normal que caíram entre
+ *   22h e 5h: aqui não há hora extra, só os 20% (CLT art. 73).
+ *
+ * A redução da hora noturna entra como hora a mais, não como adicional:
+ * 52min30s valem uma hora, então uma noite de 2 horas de relógio rende
+ * 2h17 de pagamento antes de qualquer percentual.
+ *
+ * O divisor mensal sai da jornada contratual (semanal ÷ 6 × 30, que é de
+ * onde vêm as 220 horas de quem faz 44h por semana). Convenção coletiva
+ * pode mandar outro — por isso ele viaja no resultado, à vista.
+ */
+export function calcularHorasAPagar(funcionario, totais, opcoes = {}) {
+  const percentualExtra   = Number(opcoes.percentualExtra   ?? 50)
+  const percentualNoturno = Number(opcoes.percentualNoturno ?? 20)
+
+  const salario  = Number(funcionario?.salario) || 0
+  const jornada  = jornadaDe(funcionario)
+  const diasSem  = diasTrabalhoSet(funcionario).size || 5
+  const horasSemanais = jornada.horas * diasSem
+  const divisor  = Number(opcoes.divisor) || Number((horasSemanais / 6 * 30).toFixed(2)) || 220
+  const valorHora = divisor > 0 ? salario / divisor : 0
+
+  const n = (v) => Number((v || 0).toFixed(2))
+  const dinheiro = (v) => Math.round((v || 0) * 100) / 100
+
+  // Horas de relógio de cada verba.
+  //
+  // `modo` é a decisão que a lei deixa para a empresa. A hora extra é
+  // apurada POR DIA: quem fez 4h a mais numa terça fez 4h extras, mesmo
+  // tendo saído cedo na quinta. Abater uma coisa na outra só é permitido
+  // com acordo de banco de horas — e aí o que se paga é o saldo líquido.
+  const bruto = {
+    diurnas:  n(totais?.extrasDiurnas),
+    noturnas: n(totais?.extrasNoturnas),
+  }
+  const totalBruto = bruto.diurnas + bruto.noturnas
+  const saldo      = n(totais?.saldo)
+
+  let extrasDiurnas  = bruto.diurnas
+  let extrasNoturnas = bruto.noturnas
+
+  if (opcoes.modo === 'saldo') {
+    const aPagar = Math.max(0, saldo)
+    // Reduz as duas verbas na mesma proporção, para o saldo não virar
+    // tudo hora diurna (mais barata) nem tudo noturna
+    const fator = totalBruto > 0 ? Math.min(1, aPagar / totalBruto) : 0
+    extrasDiurnas  = n(bruto.diurnas  * fator)
+    extrasNoturnas = n(bruto.noturnas * fator)
+  }
+
+  const noturnasNaJornada = n(totais?.noturnasNaJornada)
+
+  // A redução vale para toda hora trabalhada na janela noturna
+  const extrasNoturnasComputadas    = comReducaoNoturna(extrasNoturnas)
+  const noturnasNaJornadaComputadas = comReducaoNoturna(noturnasNaJornada)
+
+  const fatorExtra   = 1 + percentualExtra / 100
+  const fatorNoturno = 1 + percentualNoturno / 100
+
+  const valorExtrasDiurnas  = dinheiro(extrasDiurnas * valorHora * fatorExtra)
+  // Hora extra à noite acumula os dois adicionais sobre a hora já reduzida
+  const valorExtrasNoturnas = dinheiro(extrasNoturnasComputadas * valorHora * fatorExtra * fatorNoturno)
+  // Na jornada normal, a hora já está paga no salário: entra só o adicional,
+  // mais as horas que a redução acrescentou.
+  const valorAdicionalNoturno = dinheiro(
+    noturnasNaJornadaComputadas * valorHora * fatorNoturno - noturnasNaJornada * valorHora
+  )
+
+  return {
+    modo: opcoes.modo === 'saldo' ? 'saldo' : 'extras',
+    extrasBrutas: n(totalBruto), saldo,
+    salario, divisor, valorHora: dinheiro(valorHora),
+    percentualExtra, percentualNoturno,
+    extrasDiurnas, extrasNoturnas, noturnasNaJornada,
+    extrasNoturnasComputadas, noturnasNaJornadaComputadas,
+    valorExtrasDiurnas, valorExtrasNoturnas, valorAdicionalNoturno,
+    total: dinheiro(valorExtrasDiurnas + valorExtrasNoturnas + valorAdicionalNoturno),
+  }
+}
 
 /**
  * Quanto vale descontar uma falta ou um atraso.
@@ -384,11 +512,14 @@ export function montarEspelho({
     // dia de 8 horas. O trecho vira zero e o dia fica marcado para conferir.
     const trocado = manha < 0 || tarde < 0 || direto < 0
 
-    // Depois das 22h a hora vale mais (CLT art. 73): marca o dia para
-    // conferencia, porque o calculo do adicional nao e feito aqui.
-    const saiuNoturno = horarios.SAIDA && new Date(horarios.SAIDA).getHours() >= 22
-    const entrouNoturno = horarios.ENTRADA && new Date(horarios.ENTRADA).getHours() < 5
-    const noturno = Boolean(saiuNoturno || entrouNoturno)
+    // Horas que caíram na janela das 22h às 5h, trecho por trecho
+    const horasNoturnas = Number((
+      Math.max(0, horasNoturnasEntre(horarios.ENTRADA, horarios.SAIDA_ALMOCO)) +
+      Math.max(0, horasNoturnasEntre(horarios.VOLTA_ALMOCO, horarios.SAIDA)) +
+      ((!horarios.SAIDA_ALMOCO && !horarios.VOLTA_ALMOCO)
+        ? Math.max(0, horasNoturnasEntre(horarios.ENTRADA, horarios.SAIDA)) : 0)
+    ).toFixed(2))
+    const noturno = horasNoturnas > 0
     const trabalhadas = Number(
       (Math.max(0, manha) + Math.max(0, tarde) + Math.max(0, direto)).toFixed(2)
     )
@@ -442,6 +573,12 @@ export function montarEspelho({
     const dentroTolerancia = !semBatida && difMinutos !== 0 &&
       Math.abs(difMinutos) <= (jornada.tolerancia || 0)
 
+    // Extra do dia é o saldo positivo já passado pela tolerância: o que a
+    // regra dos 10 minutos perdoa não vira hora extra a pagar.
+    const saldoDia  = dentroTolerancia ? 0 : diferenca
+    const extrasDia = Number(Math.max(0, saldoDia).toFixed(2))
+    const extrasNoturnasDia = Number(Math.min(extrasDia, horasNoturnas).toFixed(2))
+
     dias.push({
       dia,
       diaUtil,
@@ -466,6 +603,14 @@ export function montarEspelho({
       saldo:       dentroTolerancia ? 0 : diferenca,
       trocado,
       noturno,
+      horasNoturnas,
+      // A hora extra é a última do dia, e é justamente a que avança noite
+      // adentro: por isso o excedente é contado primeiro como noturno.
+      extras:         extrasDia,
+      extrasNoturnas: extrasNoturnasDia,
+      extrasDiurnas:  Number((extrasDia - extrasNoturnasDia).toFixed(2)),
+      // Noturnas dentro da jornada normal: rendem só o adicional de 20%
+      noturnasNaJornada: Number(Math.max(0, horasNoturnas - extrasNoturnasDia).toFixed(2)),
       // Dia abonado não é falta: é dia que a lei manda pagar
       falta:       diaUtil && semBatida && !futuro && abonadas <= 0,
       incompleto:  !semBatida && TIPOS_BATIDA.some(t => !horarios[t]),
@@ -480,6 +625,11 @@ export function montarEspelho({
     trocados:    acc.trocados    + (d.trocado ? 1 : 0),
     intervalosCurtos: acc.intervalosCurtos + (d.intervaloCurto ? 1 : 0),
     noturnos:    acc.noturnos    + (d.noturno ? 1 : 0),
+    horasNoturnas:     acc.horasNoturnas     + d.horasNoturnas,
+    extras:            acc.extras            + d.extras,
+    extrasDiurnas:     acc.extrasDiurnas     + d.extrasDiurnas,
+    extrasNoturnas:    acc.extrasNoturnas    + d.extrasNoturnas,
+    noturnasNaJornada: acc.noturnasNaJornada + d.noturnasNaJornada,
     atrasoMin:   acc.atrasoMin   + d.atrasoMin,
     // Hora em feriado ou folga é paga de outro jeito: separada à parte
     horasNaoUteis: acc.horasNaoUteis + (!d.diaUtil ? d.trabalhadas : 0),
@@ -494,6 +644,7 @@ export function montarEspelho({
     previstas: 0, trabalhadas: 0, faltas: 0, atrasos: 0, atrasoMin: 0,
     horasNaoUteis: 0, saldo: 0, diasTolerados: 0, minutosTolerados: 0, trocados: 0,
     horasAbonadas: 0, diasAbonados: 0, intervalosCurtos: 0, noturnos: 0,
+    horasNoturnas: 0, extras: 0, extrasDiurnas: 0, extrasNoturnas: 0, noturnasNaJornada: 0,
   })
 
   return {
@@ -504,6 +655,11 @@ export function montarEspelho({
       previstas:     Number(totais.previstas.toFixed(2)),
       horasNaoUteis: Number(totais.horasNaoUteis.toFixed(2)),
       horasAbonadas: Number(totais.horasAbonadas.toFixed(2)),
+      horasNoturnas:     Number(totais.horasNoturnas.toFixed(2)),
+      extras:            Number(totais.extras.toFixed(2)),
+      extrasDiurnas:     Number(totais.extrasDiurnas.toFixed(2)),
+      extrasNoturnas:    Number(totais.extrasNoturnas.toFixed(2)),
+      noturnasNaJornada: Number(totais.noturnasNaJornada.toFixed(2)),
       trabalhadas:   Number(totais.trabalhadas.toFixed(2)),
       saldo:         Number(totais.saldo.toFixed(2)),
     },
@@ -535,6 +691,77 @@ export async function salvarFechamento(tenantId, fechamento) {
     .single()
   if (error) throw error
   return data?.id
+}
+
+/**
+ * Lança as horas do mês em Vales e Pagamentos, uma verba por linha.
+ *
+ * Três linhas separadas de propósito: somar as três numa só esconde a base
+ * de cálculo de cada uma, que é o que o contador e a fiscalização pedem.
+ *
+ * O vínculo é com o fechamento do mês, com índice único por verba — refazer
+ * o fechamento atualiza as mesmas linhas em vez de empilhar outras.
+ */
+export async function lancarHorasDoMes(tenantId, {
+  funcionarioId, fechamentoId, competenciaApuracao, competenciaPagamento, dataPagamento, calculo,
+}) {
+  if (!tenantId || !funcionarioId || !fechamentoId) throw new Error('Fechamento não identificado')
+
+  const mes = formatarCompetencia(competenciaApuracao)
+  const pct = (n) => String(n).replace(/\.00$/, '')
+
+  const verbas = [
+    {
+      verba: 'EXTRA_DIURNA', tipo: 'HORA_EXTRA', valor: calculo.valorExtrasDiurnas,
+      descricao: `Horas extras ${pct(calculo.percentualExtra)}% — ${fmtHoras(calculo.extrasDiurnas)} em ${mes}`,
+    },
+    {
+      verba: 'EXTRA_NOTURNA', tipo: 'HORA_EXTRA', valor: calculo.valorExtrasNoturnas,
+      descricao: `Horas extras noturnas ${pct(calculo.percentualExtra)}% + ${pct(calculo.percentualNoturno)}% — ` +
+        `${fmtHoras(calculo.extrasNoturnas)} (${fmtHoras(calculo.extrasNoturnasComputadas)} com a hora reduzida) em ${mes}`,
+    },
+    {
+      verba: 'ADICIONAL_NOTURNO', tipo: 'ADICIONAL_NOTURNO', valor: calculo.valorAdicionalNoturno,
+      descricao: `Adicional noturno ${pct(calculo.percentualNoturno)}% — ${fmtHoras(calculo.noturnasNaJornada)} em ${mes}`,
+    },
+  ]
+
+  for (const v of verbas) {
+    const { data: existente } = await supabase
+      .from('rh_lancamentos').select('id')
+      .eq('ponto_fechamento_id', fechamentoId).eq('verba', v.verba).maybeSingle()
+
+    // Verba zerada não vira linha: folha com "R$ 0,00" só atrapalha a leitura
+    if (!(v.valor > 0)) {
+      if (existente?.id) await supabase.from('rh_lancamentos').delete().eq('id', existente.id)
+      continue
+    }
+
+    const linha = {
+      tenant_id:           tenantId,
+      funcionario_id:      funcionarioId,
+      ponto_fechamento_id: fechamentoId,
+      verba:               v.verba,
+      tipo:                v.tipo,
+      descricao:           v.descricao,
+      valor:               v.valor,
+      data_prevista:       dataPagamento,
+      competencia:         competenciaPagamento,
+    }
+
+    const { error } = existente?.id
+      ? await supabase.from('rh_lancamentos').update(linha).eq('id', existente.id)
+      : await supabase.from('rh_lancamentos').insert([{ ...linha, status: 'PENDENTE' }])
+
+    if (error) {
+      if (error.message?.includes('ponto_fechamento_id') || error.message?.includes('verba')) {
+        throw new Error('Rode a migration 20261201e_rh_horas_a_pagar.sql no Supabase.')
+      }
+      throw error
+    }
+  }
+
+  return verbas.filter(v => v.valor > 0).length
 }
 
 /** SHA-256 do PDF enviado: prova que o assinado é o mesmo documento */

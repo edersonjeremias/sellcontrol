@@ -184,6 +184,7 @@ export async function excluirFuncionario(id) {
 export const TIPOS_LANCAMENTO = [
   'VALE', 'ADIANTAMENTO', 'SALARIO', 'COMISSAO', 'BONUS',
   'COMPRA_LOJA', 'DESCONTO', 'VALE_TRANSPORTE', 'REEMBOLSO',
+  'HORA_EXTRA', 'ADICIONAL_NOTURNO',
 ]
 
 export const LABEL_TIPO = {
@@ -196,6 +197,8 @@ export const LABEL_TIPO = {
   DESCONTO:        'Desconto',
   VALE_TRANSPORTE: 'Vale transporte',
   REEMBOLSO:       'Reembolso',
+  HORA_EXTRA:        'Hora extra',
+  ADICIONAL_NOTURNO: 'Adicional noturno',
 }
 
 // Tipos que o funcionário deve à loja: abatem do que ele tem a receber

@@ -23,6 +23,7 @@ const fmtData = (iso) => {
 // Tipos de lançamento que viram conta a pagar
 const TIPOS_DESPESA_RH = new Set([
   'VALE', 'ADIANTAMENTO', 'SALARIO', 'COMISSAO', 'BONUS', 'REEMBOLSO', 'VALE_TRANSPORTE',
+  'HORA_EXTRA', 'ADICIONAL_NOTURNO',
 ])
 
 const LABEL = {
@@ -33,6 +34,8 @@ const LABEL = {
   BONUS:           'Bônus',
   REEMBOLSO:       'Reembolso',
   VALE_TRANSPORTE: 'Vale transporte',
+  HORA_EXTRA:        'Hora extra',
+  ADICIONAL_NOTURNO: 'Adicional noturno',
 }
 
 export function geraContaPagar(tipo) {

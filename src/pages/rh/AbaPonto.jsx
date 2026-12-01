@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  isoLocal, fmtData, diaSemana, formatarCompetencia, abrirWhatsApp, getFeriados, getOcorrencias,
+  isoLocal, fmtData, fmtR, diaSemana, formatarCompetencia, competenciaCurta, somarMesesCompetencia,
+  abrirWhatsApp, getFeriados, getOcorrencias,
 } from '../../services/rhService'
 import {
   getMarcacoes, getAjustes, getFechamentos, salvarFechamento,
   registrarAjuste, assinarUrlsPonto, montarEspelho, expurgarFotosAntigas,
   hashArquivo, enviarEspelhoAssinado, definirPinPonto, pegarLocalizacao,
+  calcularHorasAPagar, lancarHorasDoMes,
   TIPOS_BATIDA, LABEL_BATIDA, horaDe, fmtHoras, tabelaFaltaPonto, situacaoDoDia,
 } from '../../services/pontoService'
 import { saveConfig } from '../../services/configService'
@@ -48,6 +50,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
   const [modalPin,   setModalPin]   = useState(null)   // funcionário
   const [modalCerca, setModalCerca] = useState(false)
   const [confirmPend, setConfirmPend] = useState(null)
+  const [modalHoras, setModalHoras] = useState(null)   // horas do mes a lancar
   const [cerca,      setCerca]      = useState({})
   const [formCerca,  setFormCerca]  = useState({ latitude:'', longitude:'', raio:150, exigir:true })
   const [buscandoLocal, setBuscandoLocal] = useState(false)
@@ -205,6 +208,66 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
       showToast('Ajuste registrado. A marcação original foi mantida.', 'success')
       setModalAjuste(null)
       setModalDia(null)
+      carregar()
+    } catch (e) { showToast('Erro: ' + e.message, 'error') }
+    setSalvando(false)
+  }
+
+  // ── Horas do mês no acerto ──────────────────────────────────
+  function abrirHoras(func) {
+    const espelho = espelhoDe(func)
+    const pagamento = somarMesesCompetencia(dataIni, 1)
+    setModalHoras({
+      func,
+      espelho,
+      modo: 'extras',
+      // Horas de novembro entram no acerto de dezembro: é quando a folha sai
+      competenciaPagamento: pagamento,
+      dataPagamento: pagamento,
+    })
+  }
+
+  const calculoHoras = modalHoras
+    ? calcularHorasAPagar(modalHoras.func, modalHoras.espelho.totais, {
+        modo: modalHoras.modo,
+        percentualExtra:   cerca.rh_adicional_extra   ?? 50,
+        percentualNoturno: cerca.rh_adicional_noturno ?? 20,
+      })
+    : null
+
+  async function lancarHoras() {
+    const { func, espelho, modo, competenciaPagamento, dataPagamento } = modalHoras
+    if (!(calculoHoras.total > 0)) {
+      return showToast('Não há horas a pagar neste mês.', 'error')
+    }
+    setSalvando(true)
+    try {
+      const fechamentoId = await salvarFechamento(tenantId, {
+        funcionario_id:        func.id,
+        competencia:           dataIni,
+        horas_previstas:       espelho.totais.previstas,
+        horas_apuradas:        espelho.totais.trabalhadas,
+        saldo_horas:           espelho.totais.saldo,
+        faltas:                espelho.totais.faltas,
+        extras_diurnas:        calculoHoras.extrasDiurnas,
+        extras_noturnas:       calculoHoras.extrasNoturnas,
+        noturnas_na_jornada:   calculoHoras.noturnasNaJornada,
+        valor_horas:           calculoHoras.total,
+        modo_horas:            modo,
+        competencia_pagamento: competenciaPagamento,
+      })
+
+      const quantas = await lancarHorasDoMes(tenantId, {
+        funcionarioId:        func.id,
+        fechamentoId,
+        competenciaApuracao:  dataIni,
+        competenciaPagamento,
+        dataPagamento,
+        calculo: calculoHoras,
+      })
+
+      showToast(`${quantas} lançamento(s) criados no acerto de ${competenciaCurta(competenciaPagamento)}.`, 'success')
+      setModalHoras(null)
       carregar()
     } catch (e) { showToast('Erro: ' + e.message, 'error') }
     setSalvando(false)
@@ -479,6 +542,10 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
                       <button onClick={() => setModalPin(func)} className="btn-action-sm copy" title="Definir PIN do ponto">
                         <IconEdit />
                       </button>
+                      <button onClick={() => abrirHoras(func)} className="btn-action-sm send"
+                        title="Lançar horas extras e adicional noturno no acerto">
+                        R$
+                      </button>
                       <button onClick={() => gerarEspelho(func, false)} className="btn-action-sm copy" title="Gerar espelho em PDF">
                         <IconRecibo />
                       </button>
@@ -656,6 +723,87 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
           onCancelar={() => setConfirmPend(null)}
           onConfirmar={() => desmarcarPendencia(confirmPend)}
         />
+      )}
+
+      {modalHoras && calculoHoras && (
+        <Modal
+          titulo={`Horas de ${formatarCompetencia(dataIni)} — ${modalHoras.func.apelido || modalHoras.func.nome}`}
+          onFechar={() => setModalHoras(null)}
+          largura={560}
+          footer={
+            <>
+              <button className="btn-cancel" onClick={() => setModalHoras(null)}>Cancelar</button>
+              <button className="btn-confirm" onClick={lancarHoras} disabled={salvando || !(calculoHoras.total > 0)}>
+                {salvando ? 'Lançando…' : `Lançar ${fmtR(calculoHoras.total)}`}
+              </button>
+            </>
+          }
+        >
+          <div className="pt-horas-modo">
+            {[
+              ['extras', 'Pagar hora extra', `${fmtHoras(calculoHoras.extrasBrutas)} — cada dia conta por si`],
+              ['saldo',  'Banco de horas',   `${fmtHoras(Math.max(0, calculoHoras.saldo))} — o mês compensado`],
+            ].map(([id, titulo, sub]) => (
+              <button key={id}
+                className={`pt-horas-op${modalHoras.modo === id ? ' ativo' : ''}`}
+                onClick={() => setModalHoras(p => ({ ...p, modo: id }))}>
+                <b>{titulo}</b>
+                <span>{sub}</span>
+              </button>
+            ))}
+          </div>
+          <p style={{ fontSize:11, color:'var(--muted)', margin:0, lineHeight:1.5 }}>
+            A hora extra é apurada <b>por dia</b>: quem fez 4h a mais numa terça fez 4h extras,
+            mesmo tendo saído cedo na quinta. Abater um dia no outro só vale com
+            <b> acordo de banco de horas</b> assinado, e a compensação tem prazo de 6 meses.
+          </p>
+
+          <table className="pt-horas-tab">
+            <tbody>
+              <tr>
+                <td>Horas extras {calculoHoras.percentualExtra}%</td>
+                <td>{fmtHoras(calculoHoras.extrasDiurnas)}</td>
+                <td>{fmtR(calculoHoras.valorExtrasDiurnas)}</td>
+              </tr>
+              <tr>
+                <td>
+                  Horas extras noturnas {calculoHoras.percentualExtra}% + {calculoHoras.percentualNoturno}%
+                  <small>{fmtHoras(calculoHoras.extrasNoturnas)} de relógio viram {fmtHoras(calculoHoras.extrasNoturnasComputadas)} pela hora reduzida</small>
+                </td>
+                <td>{fmtHoras(calculoHoras.extrasNoturnas)}</td>
+                <td>{fmtR(calculoHoras.valorExtrasNoturnas)}</td>
+              </tr>
+              <tr>
+                <td>
+                  Adicional noturno {calculoHoras.percentualNoturno}%
+                  <small>horas da jornada normal entre 22h e 5h</small>
+                </td>
+                <td>{fmtHoras(calculoHoras.noturnasNaJornada)}</td>
+                <td>{fmtR(calculoHoras.valorAdicionalNoturno)}</td>
+              </tr>
+              <tr className="total">
+                <td>Total</td><td /><td>{fmtR(calculoHoras.total)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p style={{ fontSize:11, color:'var(--muted)', margin:0 }}>
+            Valor da hora: <b style={{ color:'var(--text-body)' }}>{fmtR(calculoHoras.valorHora)}</b> —
+            salário {fmtR(calculoHoras.salario)} ÷ {calculoHoras.divisor} horas no mês.
+            Convenção coletiva pode mandar outro divisor ou outros percentuais;
+            confirme com seu contador antes do primeiro pagamento.
+          </p>
+
+          <Campo label="Lançar no acerto de">
+            <input type="month" value={String(modalHoras.competenciaPagamento).slice(0, 7)}
+              onChange={e => setModalHoras(p => ({
+                ...p,
+                competenciaPagamento: `${e.target.value}-01`,
+                dataPagamento: `${e.target.value}-01`,
+              }))}
+              style={S.inp} />
+          </Campo>
+        </Modal>
       )}
 
       {modalCerca && (

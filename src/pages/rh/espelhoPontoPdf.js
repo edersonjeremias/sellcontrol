@@ -180,6 +180,11 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
       ? ` Diferença de até ${tol} minutos no dia, para mais ou para menos, não é somada nem descontada (CLT, art. 58 §1º); ` +
         'passando disso, o tempo é computado por inteiro.'
       : '') +
+    (espelho.totais.horasNoturnas
+      ? ` Entre 22h e 5h a hora vale mais (CLT art. 73): no período foram ` +
+        `${fmtHoras(espelho.totais.horasNoturnas)} nessa faixa, que rendem adicional noturno e ` +
+        `contam com a hora reduzida de 52min30s. O valor é apurado no fechamento, não nesta tabela.`
+      : '') +
     (espelho.totais.horasAbonadas
       ? ` Abonadas são as horas cobertas por atestado ou falta justificada: entram no saldo como se tivessem sido trabalhadas. ` +
         `No período foram ${fmtHoras(espelho.totais.horasAbonadas)} em ${espelho.totais.diasAbonados} dia(s).`
