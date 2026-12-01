@@ -93,6 +93,10 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
     if (d.feriado)       obs.push(d.trabalhadas ? 'Feriado trabalhado' : 'Feriado')
     else if (!d.diaUtil) obs.push(d.trabalhadas ? 'Folga trabalhada' : 'Folga')
     if (d.falta)       obs.push('Falta')
+    if (d.abonadas > 0) {
+      const o = d.abono || {}
+      obs.push(o.tipo === 'ATESTADO' ? 'Atestado' : 'Falta justificada')
+    }
     if (d.atrasoMin)   obs.push(`Atraso ${d.atrasoMin}min`)
     if (d.trocado)     obs.push('Batidas fora de ordem')
     if (d.dentroTolerancia) obs.push(`Tolerância ${Math.round(Math.abs(d.saldoBruto) * 60)}min`)
@@ -104,6 +108,7 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
       diaSemanaCurto(d.dia),
       ...TIPOS_BATIDA.map(t => horaDe(d.horarios[t]) || '—'),
       d.trabalhadas ? fmtHoras(d.trabalhadas) : '—',
+      d.abonadas ? fmtHoras(d.abonadas) : '—',
       d.saldo ? fmtHoras(d.saldo) : '—',
       obs.join(', '),
     ]
@@ -111,11 +116,12 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
 
   // Nesta versao do jspdf-autotable so o metodo do doc existe
   doc.autoTable({
-    head: [['Dia', 'Sem.', ...TIPOS_BATIDA.map(t => LABEL_BATIDA[t]), 'Horas', 'Saldo', 'Observação']],
+    head: [['Dia', 'Sem.', ...TIPOS_BATIDA.map(t => LABEL_BATIDA[t]), 'Horas', 'Abonadas', 'Saldo', 'Observação']],
     body: corpo,
     foot: [[
       'Totais', '', '', '', '', '',
       fmtHoras(espelho.totais.trabalhadas),
+      fmtHoras(espelho.totais.horasAbonadas),
       fmtHoras(espelho.totais.saldo),
       [
         `${espelho.totais.faltas} ${espelho.totais.faltas === 1 ? 'falta' : 'faltas'}`,
@@ -132,8 +138,9 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
       1: { cellWidth: 11, halign: 'center' },
       2: { halign: 'center' }, 3: { halign: 'center' },
       4: { halign: 'center' }, 5: { halign: 'center' },
-      6: { halign: 'right', cellWidth: 16 },
-      7: { halign: 'right', cellWidth: 16 },
+      6: { halign: 'right', cellWidth: 15 },
+      7: { halign: 'right', cellWidth: 17 },
+      8: { halign: 'right', cellWidth: 15 },
     },
     // Fim de semana e falta precisam saltar aos olhos na conferência
     didParseCell: (data) => {
@@ -167,6 +174,10 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
     (tol
       ? ` Diferença de até ${tol} minutos no dia, para mais ou para menos, não é somada nem descontada (CLT, art. 58 §1º); ` +
         'passando disso, o tempo é computado por inteiro.'
+      : '') +
+    (espelho.totais.horasAbonadas
+      ? ` Abonadas são as horas cobertas por atestado ou falta justificada: entram no saldo como se tivessem sido trabalhadas. ` +
+        `No período foram ${fmtHoras(espelho.totais.horasAbonadas)} em ${espelho.totais.diasAbonados} dia(s).`
       : '') +
     (espelho.totais.minutosTolerados
       ? ` No período, ${espelho.totais.minutosTolerados} minutos ficaram dentro da tolerância.`

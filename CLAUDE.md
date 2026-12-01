@@ -137,6 +137,39 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (4) — espelho de ponto passou a ler atestado e falta justificada
+
+O espelho não enxergava `rh_ocorrencias`: o dia com atestado aparecia como
+**Falta** com -8h00 no saldo, e quem saiu mais cedo para o médico levava o
+buraco inteiro como débito. O mês da funcionária fechava devendo horas que a
+lei manda pagar — e o documento que ela assina dizia o contrário.
+
+`montarEspelho` recebe as ocorrências e abona o dia:
+
+- **Atestado**, ou qualquer ocorrência com `justificada = true`, abona.
+  `FOLGA` continua tratada como dia não útil.
+- **Sem `minutos`** informados, abona o que faltou para fechar a jornada:
+  serve tanto para o dia inteiro quanto para quem saiu no meio do expediente.
+  Com `minutos`, abona só aquilo, limitado ao que falta — atestado de 2h num
+  dia completo não vira crédito.
+- Dia abonado **deixa de contar como falta**, e as horas abonadas entram no
+  saldo como se tivessem sido trabalhadas.
+
+A tolerância do dia passou a ser medida sobre `trabalhadas + abonadas`, senão
+o dia do atestado cairia fora dela e apareceria como saldo cheio.
+
+O PDF ganhou a coluna **Abonadas** entre Horas e Saldo, com os totais no rodapé
+e a explicação na legenda: sem ela, o dia mostra 3h01 trabalhadas com saldo
+zerado e parece erro de conta. A aba Ponto carrega as ocorrências junto das
+marcações, no mês e na linha de hoje.
+
+Conferido com os três dias reais de novembro: falta seca continua -8h00 e
+falta; saída às 11:10 com atestado abona 4h58 e zera o dia; atestado do dia
+inteiro abona 8h00 e sai da contagem de faltas.
+
+Só front. Sem migration — `rh_ocorrencias` já tinha `justificada` e
+`minutos` desde 20261031.
+
 ### 01/12/2026 (3) — link do Mercado Pago cobrava o valor sem o desconto
 
 Recibo mostrando R$ 59,90 e a tela do Mercado Pago pedindo R$ 99,00: o desconto

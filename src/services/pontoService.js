@@ -234,12 +234,30 @@ export async function assinarUrlsPonto(caminhos) {
  */
 export function montarEspelho({
   funcionario, dataInicio, dataFim, marcacoes = [], ajustes = [], feriados = [],
-  hoje = isoLocal(new Date()),
+  ocorrencias = [], hoje = isoLocal(new Date()),
 }) {
   const escala    = diasTrabalhoSet(funcionario)
   const jornada   = jornadaDe(funcionario)
   const carga     = jornada.horas
   const setFeriado = new Set(feriados.map(f => String(f.data).slice(0, 10)))
+
+  // Atestado e falta justificada abonam o dia: sem isto o espelho cobrava
+  // como falta o dia que a lei manda pagar, e o saldo do mês saía errado.
+  const abonos = new Map()
+  ocorrencias.forEach(o => {
+    const dia = String(o.data).slice(0, 10)
+    if (o.tipo === 'FOLGA') return abonos.set(dia, { folga: true, ocorrencia: o })
+    if (o.tipo !== 'ATESTADO' && !o.justificada) return
+    const atual = abonos.get(dia)
+    // Dois abonos no mesmo dia somam os minutos; sem minutos, abona o dia todo
+    const minutos = Number(o.minutos) || 0
+    abonos.set(dia, {
+      ocorrencia: atual?.ocorrencia || o,
+      // Uma ocorrência sem minutos manda no dia inteiro
+      diaTodo: atual?.diaTodo || minutos === 0,
+      minutos: (atual?.minutos || 0) + minutos,
+    })
+  })
 
   const porDia = new Map()
   const garante = (dia) => {
@@ -300,6 +318,18 @@ export function montarEspelho({
     const futuro    = dia > hoje
     const previstas = diaUtil && !futuro ? carga : 0
 
+    // Horas abonadas por atestado ou falta justificada. Sem minutos
+    // informados, abona o que faltou para fechar a jornada — é o caso de
+    // quem saiu mais cedo para o médico e de quem não veio o dia inteiro.
+    const abono = abonos.get(dia)
+    let abonadas = 0
+    if (abono && !abono.folga && previstas > 0) {
+      abonadas = abono.diaTodo
+        ? Math.max(0, previstas - trabalhadas)
+        : Math.min(abono.minutos / 60, Math.max(0, previstas - trabalhadas))
+      abonadas = Number(abonadas.toFixed(2))
+    }
+
     // Atraso na entrada, respeitando a tolerância do cadastro
     let atrasoMin = 0
     if (diaUtil && horarios.ENTRADA && jornada.entrada != null) {
@@ -315,8 +345,8 @@ export function montarEspelho({
     // excedente.
     // Comparação em minutos inteiros: em horas decimais, 10 minutos viram
     // 0,17 contra uma tolerância de 0,1666… e o dia na borda escaparia.
-    const diferenca   = Number((trabalhadas - previstas).toFixed(2))
-    const difMinutos  = Math.round((trabalhadas - previstas) * 60)
+    const diferenca   = Number((trabalhadas + abonadas - previstas).toFixed(2))
+    const difMinutos  = Math.round((trabalhadas + abonadas - previstas) * 60)
     const dentroTolerancia = !semBatida && difMinutos !== 0 &&
       Math.abs(difMinutos) <= (jornada.tolerancia || 0)
 
@@ -334,10 +364,13 @@ export function montarEspelho({
       previstas,
       atrasoMin,
       dentroTolerancia,
+      abonadas,
+      abono:       abono?.ocorrencia || null,
       saldoBruto:  diferenca,
       saldo:       dentroTolerancia ? 0 : diferenca,
       trocado,
-      falta:       diaUtil && semBatida && !futuro,
+      // Dia abonado não é falta: é dia que a lei manda pagar
+      falta:       diaUtil && semBatida && !futuro && abonadas <= 0,
       incompleto:  !semBatida && TIPOS_BATIDA.some(t => !horarios[t]),
     })
   }
@@ -351,6 +384,8 @@ export function montarEspelho({
     atrasoMin:   acc.atrasoMin   + d.atrasoMin,
     // Hora em feriado ou folga é paga de outro jeito: separada à parte
     horasNaoUteis: acc.horasNaoUteis + (!d.diaUtil ? d.trabalhadas : 0),
+    horasAbonadas: acc.horasAbonadas + d.abonadas,
+    diasAbonados:  acc.diasAbonados  + (d.abonadas > 0 ? 1 : 0),
     // Soma dos saldos do dia, não trabalhadas menos previstas do mês: o que
     // a tolerância perdoou em cada dia não pode voltar no total.
     saldo:       acc.saldo       + d.saldo,
@@ -359,6 +394,7 @@ export function montarEspelho({
   }), {
     previstas: 0, trabalhadas: 0, faltas: 0, atrasos: 0, atrasoMin: 0,
     horasNaoUteis: 0, saldo: 0, diasTolerados: 0, minutosTolerados: 0, trocados: 0,
+    horasAbonadas: 0, diasAbonados: 0,
   })
 
   return {
@@ -368,6 +404,7 @@ export function montarEspelho({
       ...totais,
       previstas:     Number(totais.previstas.toFixed(2)),
       horasNaoUteis: Number(totais.horasNaoUteis.toFixed(2)),
+      horasAbonadas: Number(totais.horasAbonadas.toFixed(2)),
       trabalhadas:   Number(totais.trabalhadas.toFixed(2)),
       saldo:         Number(totais.saldo.toFixed(2)),
     },

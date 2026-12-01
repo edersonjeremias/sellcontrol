@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  isoLocal, fmtData, diaSemana, formatarCompetencia, abrirWhatsApp, getFeriados,
+  isoLocal, fmtData, diaSemana, formatarCompetencia, abrirWhatsApp, getFeriados, getOcorrencias,
 } from '../../services/rhService'
 import {
   getMarcacoes, getAjustes, getFechamentos, salvarFechamento,
@@ -34,6 +34,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
   const [marcacoes,   setMarcacoes]   = useState([])
   const [ajustes,     setAjustes]     = useState([])
   const [feriados,    setFeriados]    = useState([])
+  const [ocorrencias, setOcorrencias] = useState([])
   const [fechamentos, setFechamentos] = useState([])
   const [deHoje,     setDeHoje]     = useState([])   // batidas de hoje, fora do filtro
   const [ajustesHoje, setAjustesHoje] = useState([])
@@ -65,10 +66,11 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
     try {
       // As batidas de hoje vêm à parte: o painel do dia tem que funcionar
       // mesmo com a competência apontando para outro mês.
-      const [ms, ajs, fes, fechs, hj, ajHj] = await Promise.all([
+      const [ms, ajs, fes, oc, fechs, hj, ajHj] = await Promise.all([
         getMarcacoes(tenantId, { dataInicio: dataIni, dataFim, funcionarioId: filtroFunc || undefined }),
         getAjustes(tenantId,   { dataInicio: dataIni, dataFim, funcionarioId: filtroFunc || undefined }),
         getFeriados(tenantId,  { dataInicio: dataIni, dataFim }),
+        getOcorrencias(tenantId, { dataInicio: dataIni, dataFim, funcionarioId: filtroFunc || undefined }),
         getFechamentos(tenantId, { competencia: dataIni }),
         getMarcacoes(tenantId, { dataInicio: hojeIso(), dataFim: hojeIso() }),
         getAjustes(tenantId,   { dataInicio: hojeIso(), dataFim: hojeIso() }),
@@ -78,6 +80,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
       setMarcacoes(ms.data)
       setAjustes(ajs.data)
       setFeriados(fes.data)
+      setOcorrencias(oc.data)
       setFechamentos(fechs.data)
       setSemEstrutura(ms.semEstrutura || ajs.semEstrutura)
     } catch (e) {
@@ -127,6 +130,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
       marcacoes:   marcacoes.filter(m => m.funcionario_id === func.id),
       ajustes:     ajustes.filter(a => a.funcionario_id === func.id),
       feriados,
+      ocorrencias: ocorrencias.filter(o => o.funcionario_id === func.id),
     })
   }
 
@@ -142,6 +146,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
       // tinha sido corrigida, com o atraso e o saldo da batida errada.
       ajustes:     ajustesHoje.filter(a => a.funcionario_id === func.id),
       feriados,
+      ocorrencias: ocorrencias.filter(o => o.funcionario_id === func.id),
       hoje:        hojeIso(),
     })
     return esp.dias[0]
