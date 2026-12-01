@@ -137,6 +137,43 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (2) — crédito devolvido três vezes ao excluir a cobrança
+
+Cliente com R$ 39,10 de crédito ficou com R$ 117,30 depois que uma cobrança foi
+cancelada e refeita: a mesma devolução rodou três vezes. O histórico entregou a
+prova — duas das três linhas gravaram **saldo anterior R$ 0,00**, ou seja
+rodaram ao mesmo tempo, antes de qualquer uma escrever.
+
+Três coisas estavam erradas, todas no caminho do dinheiro:
+
+- **O botão "Sim" do modal de confirmação de Cobranças não travava.** O modal
+  continuava na tela durante a exclusão inteira (várias idas ao banco) e
+  `setConfirm(null)` só vinha depois do `await`. Como nada acontecia na tela, o
+  clique se repetia — e cada clique rodava a ação completa. Agora o botão
+  desabilita, vira "Aguarde…" e o overlay não fecha no meio.
+- **A devolução não sabia o que estava devolvendo.** `excluirCobranca` somava os
+  itens `🎁` e mandava devolver aquele valor, sem olhar se aquela cobrança já
+  tinha sido estornada — e sem olhar se algum crédito chegou a ser debitado:
+  desconto `🎁` dado com a caixa "abater crédito" desmarcada virava crédito do
+  nada. A fonte passou a ser `creditos_historico` (`devolverCreditoDaCobranca`):
+  devolve `DEBITO - CREDITO` daquela `cobranca_id`, e a devolução grava o
+  `cobranca_id`, que é o que faz o segundo clique encontrar o serviço feito.
+- **`devolverCredito` achava a cliente com `ilike('%nome%')`.** Devolver para a
+  @ana alcançava o crédito da @mariana. Virou igualdade com a mesma
+  normalização de `abaterCredito` (ignora ponto, traço e underline).
+
+De quebra, abater e devolver passaram a registrar **o que realmente saiu ou
+voltou** das linhas de crédito, não o que foi pedido: com saldo menor que o
+desconto, o débito gravava a mais e a devolução depois pagava a diferença.
+
+Correção dos dados em
+[20261201b](supabase/migrations/20261201b_corrige_credito_devolvido_em_duplicata.sql)
+— confere, estorna o excesso e apaga as linhas repetidas; idempotente.
+
+**Modal de confirmação que roda ação assíncrona trava o botão.** Em tela de
+dinheiro, o clique repetido não é hipótese: é o que a pessoa faz quando nada
+responde.
+
 ### 01/12/2026 — data da barra rápida não volta mais para hoje
 
 Em Contas a Pagar, cada **Inserir** devolvia o vencimento para a data de hoje:

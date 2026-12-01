@@ -177,6 +177,7 @@ export default function CobrancasPage() {
 
   // Modal confirmação
   const [confirm, setConfirm] = useState(null)  // { msg, onSim }
+  const [confirmando, setConfirmando] = useState(false)
   const [bloqueio, setBloqueio] = useState(null) // peças já em romaneio
 
   // Modal dividir pagamento
@@ -1373,7 +1374,7 @@ export default function CobrancasPage() {
           MODAL: CONFIRMAÇÃO
       ══════════════════════════════════════════════════════ */}
       {confirm && (
-        <div className="modal-overlay" style={{ zIndex: 11000 }} onClick={() => setConfirm(null)}>
+        <div className="modal-overlay" style={{ zIndex: 11000 }} onClick={() => { if (!confirmando) setConfirm(null) }}>
           <div className="modal-card mini" style={{ maxWidth: 360, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header" style={{ background: 'rgba(251,188,4,0.08)', borderBottom: '1px solid rgba(251,188,4,0.4)' }}>
               <h3 style={{ margin: 0, color: 'var(--yellow)' }}>Confirmação</h3>
@@ -1382,16 +1383,21 @@ export default function CobrancasPage() {
               <p style={{ margin: '0 0 20px', lineHeight: 1.5 }}>{confirm.msg}</p>
             </div>
             <div className="modal-footer">
-              <button className="btn-cancel" onClick={() => setConfirm(null)}>Cancelar</button>
+              <button className="btn-cancel" onClick={() => setConfirm(null)} disabled={confirmando}>Cancelar</button>
               <button
-                style={{ flex: 1, minHeight: 50, borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: 'pointer', border: 'none', background: 'var(--yellow)', color: '#171717' }}
-                onClick={async () => { 
-                  console.log('Executando ação de confirmação...');
-                  await confirm.onSim(); 
-                  setConfirm(null); 
+                style={{ flex: 1, minHeight: 50, borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: confirmando ? 'wait' : 'pointer', border: 'none', background: 'var(--yellow)', color: '#171717', opacity: confirmando ? 0.6 : 1 }}
+                disabled={confirmando}
+                onClick={async () => {
+                  // Enquanto a ação roda o modal continua na tela: sem esta
+                  // trava, o segundo clique executava tudo de novo — foi assim
+                  // que uma exclusão devolveu o mesmo crédito três vezes.
+                  if (confirmando) return
+                  setConfirmando(true)
+                  try { await confirm.onSim() }
+                  finally { setConfirmando(false); setConfirm(null) }
                 }}
               >
-                Sim
+                {confirmando ? 'Aguarde…' : 'Sim'}
               </button>
             </div>
           </div>

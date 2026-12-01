@@ -150,11 +150,7 @@ export async function marcarVendasComoPagas(tenantId, cobranca, statusPagamento 
 
 export async function excluirCobranca(tenantId, cobranca) {
   try {
-    let valorDevolver = 0
-    if (Array.isArray(cobranca.itens)) {
-      cobranca.itens.forEach(i => { if (i.valor < 0 && String(i.descricao).includes('🎁')) valorDevolver += Math.abs(Number(i.valor)) })
-    }
-    if (valorDevolver > 0) await devolverCredito(tenantId, cobranca.cliente, valorDevolver)
+    await devolverCreditoDaCobranca(tenantId, cobranca)
   } catch (e) { console.warn('Erro créditos:', e.message) }
 
   const { error } = await supabase.from('cobrancas').delete().eq('id', cobranca.id).eq('tenant_id', tid(tenantId))
@@ -428,6 +424,12 @@ export async function getClientesParaCobranca(tenantId) {
 
 // ── Créditos ───────────────────────────────────────────────────
 
+// Nome de cliente casa ignorando ponto, traço e underline (bruhcorreia =
+// bruh.correia), mas sempre por igualdade: o `ilike('%ana%')` que havia aqui
+// pegava o crédito da mariana e devolvia dinheiro na conta errada.
+const nomeNorm = (n) => String(n || '').toLowerCase().trim().replace(/[._-]/g, '')
+const cent = (v) => Math.round((Number(v) || 0) * 100) / 100
+
 // Retorna Map { 'nomeCliente' -> saldo } para todos com saldo > 0
 export async function getMapaCreditosClientes(tenantId) {
   const { data } = await supabase
@@ -446,7 +448,7 @@ export async function getMapaCreditosClientes(tenantId) {
 
 export async function getSaldoCliente(tenantId, cliente) {
   // Normaliza nome removendo pontos/underscores para match flexível (bruhcorreia = bruh.correia)
-  const clienteNorm = cliente.trim().toLowerCase().replace(/[._-]/g, '')
+  const clienteNorm = nomeNorm(cliente)
 
   const { data } = await supabase
     .from('creditos')
@@ -457,7 +459,7 @@ export async function getSaldoCliente(tenantId, cliente) {
 
   // Filtra client-side com normalização
   const creditos = data.filter(c => {
-    const cNorm = (c.cliente || '').toLowerCase().replace(/[._-]/g, '')
+    const cNorm = nomeNorm(c.cliente)
     return cNorm === clienteNorm
   })
 
@@ -479,7 +481,7 @@ export async function abaterCredito(tenantId, cliente, valor, cobrancaId = null,
   const { saldo: saldoAnterior } = await getSaldoCliente(tenantId, cliente)
 
   // Busca todos os créditos e filtra com normalização
-  const clienteNorm = cliente.trim().toLowerCase().replace(/[._-]/g, '')
+  const clienteNorm = nomeNorm(cliente)
   const { data: todosCreditos } = await supabase
     .from('creditos')
     .select('*')
@@ -490,14 +492,13 @@ export async function abaterCredito(tenantId, cliente, valor, cobrancaId = null,
   if (!todosCreditos?.length) return
 
   const data = todosCreditos.filter(c => {
-    const cNorm = (c.cliente || '').toLowerCase().replace(/[._-]/g, '')
+    const cNorm = nomeNorm(c.cliente)
     return cNorm === clienteNorm
   })
 
   if (!data.length) return
 
   let f = valor
-  let creditoUsadoId = data[0]?.id // Salva o ID do primeiro crédito usado
   for (const c of data) {
     if (f <= 0) break
     const s = Number(c.saldo_restante) || 0
@@ -506,13 +507,18 @@ export async function abaterCredito(tenantId, cliente, valor, cobrancaId = null,
     else { await supabase.from('creditos').update({ saldo_restante: s - f, valor_utilizado: u + f }).eq('id', c.id); f = 0 }
   }
 
-  // Registra no histórico
-  const saldoPosterior = saldoAnterior - valor
+  // O histórico guarda o que realmente saiu das linhas de crédito, não o que
+  // foi pedido: saldo menor que o desconto abatia menos e registrava mais, e a
+  // devolução depois pagava a diferença de graça.
+  const abatido = cent(valor - f)
+  if (abatido <= 0) return
+
+  const saldoPosterior = cent(saldoAnterior - abatido)
   const { error } = await supabase.from('creditos_historico').insert([{
     tenant_id: tid(tenantId),
     cliente: cliente.trim(),
     tipo: 'DEBITO',
-    valor: valor,
+    valor: abatido,
     saldo_anterior: saldoAnterior,
     saldo_posterior: saldoPosterior,
     motivo: motivo,
@@ -521,18 +527,54 @@ export async function abaterCredito(tenantId, cliente, valor, cobrancaId = null,
 
   if (error) throw error
 
-  console.log(`💳 Crédito usado: ${cliente} | R$ ${valor} | Saldo: ${saldoAnterior} → ${saldoPosterior}`)
+  console.log(`💳 Crédito usado: ${cliente} | R$ ${abatido} | Saldo: ${saldoAnterior} → ${saldoPosterior}`)
 }
 
-export async function devolverCredito(tenantId, cliente, valor, motivo = null) {
+// Devolve o crédito que ESTA cobrança consumiu — uma vez só.
+//
+// A fonte é o `creditos_historico`, não os itens 🎁 da cobrança. Dois motivos:
+// desconto 🎁 pode ter sido dado sem marcar "abater crédito", e aí devolver
+// pelo item criava crédito do nada; e, com o movimento gravado por cobrança,
+// o segundo clique no "Sim" encontra a devolução já feita e não repete.
+export async function devolverCreditoDaCobranca(tenantId, cobranca) {
+  if (!cobranca?.id) return 0
+
+  const { data: movs, error } = await supabase
+    .from('creditos_historico')
+    .select('tipo, valor')
+    .eq('tenant_id', tid(tenantId))
+    .eq('cobranca_id', cobranca.id)
+  if (error) throw error
+  if (!movs?.length) return 0
+
+  const soma = (t) => movs
+    .filter(m => m.tipo === t)
+    .reduce((s, m) => s + (Number(m.valor) || 0), 0)
+
+  const falta = cent(soma('DEBITO') - soma('CREDITO'))
+  if (falta <= 0) return 0
+
+  await devolverCredito(tenantId, cobranca.cliente, falta, 'Cobrança excluída', cobranca.id)
+  return falta
+}
+
+export async function devolverCredito(tenantId, cliente, valor, motivo = null, cobrancaId = null) {
   // Busca saldo anterior
   const { saldo: saldoAnterior } = await getSaldoCliente(tenantId, cliente)
 
-  const { data } = await supabase.from('creditos').select('*').eq('tenant_id', tid(tenantId)).ilike('cliente', `%${cliente.trim()}%`).gt('valor_utilizado', 0).order('created_at', { ascending: false })
-  if (!data?.length) return
+  const { data: usados } = await supabase
+    .from('creditos')
+    .select('*')
+    .eq('tenant_id', tid(tenantId))
+    .gt('valor_utilizado', 0)
+    .order('created_at', { ascending: false })
+  if (!usados?.length) return 0
+
+  const alvo = nomeNorm(cliente)
+  const data = usados.filter(c => nomeNorm(c.cliente) === alvo)
+  if (!data.length) return 0
 
   let f = valor
-  let creditoDevolvido = data[0]?.id // Salva o ID do primeiro crédito devolvido
   for (const c of data) {
     if (f <= 0) break
     const s = Number(c.saldo_restante) || 0, u = Number(c.valor_utilizado) || 0, o = Number(c.valor_original) || 0
@@ -542,19 +584,25 @@ export async function devolverCredito(tenantId, cliente, valor, motivo = null) {
     else { await supabase.from('creditos').update({ saldo_restante: o, valor_utilizado: 0 }).eq('id', c.id); f -= usado }
   }
 
-  // Registra no histórico
-  const saldoPosterior = saldoAnterior + valor
+  const restaurado = cent(valor - f)
+  if (restaurado <= 0) return 0
+
+  // Registra no histórico. O `cobranca_id` é o que permite saber, depois, que
+  // esta devolução já foi feita.
+  const saldoPosterior = cent(saldoAnterior + restaurado)
   await supabase.from('creditos_historico').insert([{
     tenant_id: tid(tenantId),
     cliente: cliente.trim(),
     tipo: 'CREDITO',
-    valor: valor,
+    valor: restaurado,
     saldo_anterior: saldoAnterior,
     saldo_posterior: saldoPosterior,
-    motivo: motivo
+    motivo: motivo,
+    cobranca_id: cobrancaId
   }])
 
-  console.log(`➕ Crédito devolvido: ${cliente} | R$ ${valor} | Saldo: ${saldoAnterior} → ${saldoPosterior}`)
+  console.log(`➕ Crédito devolvido: ${cliente} | R$ ${restaurado} | Saldo: ${saldoAnterior} → ${saldoPosterior}`)
+  return restaurado
 }
 
 // ── Histórico de créditos ────────────────────────────────────
