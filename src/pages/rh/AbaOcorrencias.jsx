@@ -4,7 +4,7 @@ import {
   mascaraValor, parseValor, valorParaInput,
   getOcorrencias, salvarOcorrencia, excluirOcorrencia,
   getFeriados, salvarFeriado, excluirFeriado,
-  TIPOS_OCORRENCIA, LABEL_OCORRENCIA,
+  TIPOS_OCORRENCIA, LABEL_OCORRENCIA, competenciaCurta, getDescontosDeOcorrencias,
 } from '../../services/rhService'
 import { valorDescontoOcorrencia } from '../../services/pontoService'
 import { S, Campo, Modal, ModalConfirma, IconEdit, IconTrash } from './RhUI'
@@ -40,6 +40,7 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
   const [form,       setForm]       = useState(FORM_VAZIO)
   const [salvando,   setSalvando]   = useState(false)
   const [confirmDel, setConfirmDel] = useState(null)
+  const [descontos,  setDescontos]  = useState({})   // lançamentos gerados, por ocorrência
 
   // Feriados
   const [novoFeriado, setNovoFeriado] = useState({ data: HOJE, descricao: '' })
@@ -59,6 +60,7 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
       ])
       setOcs(oc.data)
       setFeriados(fe.data)
+      setDescontos(await getDescontosDeOcorrencias(tenantId, oc.data.map(o => o.id)))
     } catch (e) { showToast('Erro ao carregar: ' + e.message, 'error') }
     setCarregando(false)
   }, [tenantId, dataIni, dataFim, filtroFunc, filtroTipo, showToast])
@@ -259,6 +261,17 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
                         {Number(o.valor_desconto) > 0 && (
                           <span style={{ color:'var(--red)', marginLeft:6 }}>desconto {fmtR(o.valor_desconto)}</span>
                         )}
+                        {descontos[o.id] ? (
+                          <span style={{ color:'var(--green)', marginLeft:6 }}
+                            title="Já está em Vales e Pagamentos, com a data da ocorrência">
+                            ✓ no acerto {competenciaCurta(descontos[o.id].competencia)}
+                          </span>
+                        ) : Number(o.valor_desconto) > 0 && o.descontar !== false ? (
+                          <span style={{ color:'var(--yellow)', marginLeft:6 }}
+                            title="Abra e salve a ocorrência para gerar o desconto no acerto">
+                            fora do acerto
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                     {o.justificada && <span className="rh-badge ok">Justificada</span>}

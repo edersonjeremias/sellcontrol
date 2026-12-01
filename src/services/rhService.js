@@ -650,6 +650,26 @@ async function sincronizarDescontoDaOcorrencia(tenantId, oc) {
   }
 }
 
+/**
+ * Os descontos já lançados em Vales e Pagamentos, por ocorrência.
+ * A aba mostra o selo com o acerto em que cada um caiu — sem isso, o
+ * lançamento nasce com a data da falta e some do filtro do mês corrente,
+ * dando a impressão de que não foi criado.
+ */
+export async function getDescontosDeOcorrencias(tenantId, ids) {
+  if (!ids?.length) return {}
+  const { data, error } = await supabase
+    .from('rh_lancamentos')
+    .select('id, ocorrencia_id, valor, competencia, status, data_prevista')
+    .eq('tenant_id', tid(tenantId))
+    .in('ocorrencia_id', ids)
+  // Coluna ainda não criada: a tela segue sem o selo, sem quebrar
+  if (error) return {}
+  const mapa = {}
+  ;(data || []).forEach(l => { mapa[l.ocorrencia_id] = l })
+  return mapa
+}
+
 export async function excluirOcorrencia(id) {
   const { error } = await supabase.from('rh_ocorrencias').delete().eq('id', id)
   if (error) throw error

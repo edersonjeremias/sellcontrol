@@ -137,6 +137,21 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (8) — a ocorrência mostra em que acerto o desconto caiu
+
+O desconto nasce com a **data da ocorrência**, então a falta de 10/11 cai no
+acerto de novembro. Quem estava olhando Vales e Pagamentos filtrado em
+dezembro não via nada e concluía que o lançamento não tinha sido criado.
+
+A lista de Faltas e Atrasos passa a mostrar o selo **✓ no acerto nov/2026** ao
+lado do valor, lendo os lançamentos por `ocorrencia_id`. Ocorrência que devia
+ter desconto e ainda não tem lançamento aparece como **fora do acerto** em
+amarelo — é o caso das que foram criadas antes desta mudança e precisam ser
+abertas e salvas uma vez.
+
+`getDescontosDeOcorrencias` engole o erro de coluna inexistente e devolve
+vazio: sem a migration a aba continua funcionando, só sem o selo.
+
 ### 01/12/2026 (7) — desconto da falta é calculado e chega ao acerto
 
 Quem lançava a falta tinha que calcular o valor de cabeça, e o número ficava
