@@ -93,9 +93,13 @@ export function jornadaDe(func = {}) {
       : `${hhmm(func.hora_entrada)}–${hhmm(func.hora_saida)}`
   }
 
+  const intervaloMinutos = (saidaAlmoco != null && voltaAlmoco != null)
+    ? Math.max(0, voltaAlmoco - saidaAlmoco) : 60
+
   return {
     entrada, saidaAlmoco, voltaAlmoco, saida,
     horas,
+    intervaloMinutos,
     tolerancia: Number.isFinite(Number(func.tolerancia_minutos)) ? Number(func.tolerancia_minutos) : 10,
     texto,
   }
@@ -238,6 +242,13 @@ export function montarEspelho({
 }) {
   const escala    = diasTrabalhoSet(funcionario)
   const jornada   = jornadaDe(funcionario)
+  // Intervalo cumprido abaixo do mínimo vira hora extra com adicional:
+  // o espelho precisa apontar, não só o quiosque barrar daqui para frente.
+  const intervaloMinimo = Number.isFinite(Number(funcionario?.intervalo_minimo_minutos))
+    ? Number(funcionario.intervalo_minimo_minutos)
+    : (jornada.saidaAlmoco != null && jornada.voltaAlmoco != null
+        ? Math.max(0, jornada.voltaAlmoco - jornada.saidaAlmoco)
+        : 60)
   const carga     = jornada.horas
   const setFeriado = new Set(feriados.map(f => String(f.data).slice(0, 10)))
 
@@ -311,6 +322,10 @@ export function montarEspelho({
       (Math.max(0, manha) + Math.max(0, tarde) + Math.max(0, direto)).toFixed(2)
     )
     const intervalo   = Number(horasEntre(horarios.SAIDA_ALMOCO, horarios.VOLTA_ALMOCO).toFixed(2))
+    const intervaloMin = Math.round(intervalo * 60)
+    const intervaloCurto = intervaloMinimo > 0 && horarios.SAIDA_ALMOCO && horarios.VOLTA_ALMOCO
+      && intervaloMin < intervaloMinimo
+      ? intervaloMinimo - intervaloMin : 0
 
     const semBatida = TIPOS_BATIDA.every(t => !horarios[t])
     // Dia que ainda não chegou não deve horas nem é falta: sem isto o mês
@@ -361,6 +376,8 @@ export function montarEspelho({
       extras:      reg.extras,
       trabalhadas,
       intervalo,
+      intervaloMin,
+      intervaloCurto,
       previstas,
       atrasoMin,
       dentroTolerancia,
@@ -381,6 +398,7 @@ export function montarEspelho({
     faltas:      acc.faltas      + (d.falta ? 1 : 0),
     atrasos:     acc.atrasos     + (d.atrasoMin ? 1 : 0),
     trocados:    acc.trocados    + (d.trocado ? 1 : 0),
+    intervalosCurtos: acc.intervalosCurtos + (d.intervaloCurto ? 1 : 0),
     atrasoMin:   acc.atrasoMin   + d.atrasoMin,
     // Hora em feriado ou folga é paga de outro jeito: separada à parte
     horasNaoUteis: acc.horasNaoUteis + (!d.diaUtil ? d.trabalhadas : 0),
@@ -394,7 +412,7 @@ export function montarEspelho({
   }), {
     previstas: 0, trabalhadas: 0, faltas: 0, atrasos: 0, atrasoMin: 0,
     horasNaoUteis: 0, saldo: 0, diasTolerados: 0, minutosTolerados: 0, trocados: 0,
-    horasAbonadas: 0, diasAbonados: 0,
+    horasAbonadas: 0, diasAbonados: 0, intervalosCurtos: 0,
   })
 
   return {

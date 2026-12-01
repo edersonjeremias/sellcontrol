@@ -137,6 +137,40 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (5) — ponto recusa a volta do almoço antes da hora
+
+Uma funcionária voltou do almoço em 21 minutos e o ponto aceitou. A CLT
+(art. 71) exige no mínimo uma hora de intervalo em jornada acima de seis
+horas, e intervalo não cumprido vira hora extra com adicional: o sistema
+estava acumulando passivo em silêncio.
+
+A volta do almoço antes do tempo passa a ser **recusada**, dizendo quantos
+minutos faltam. A trava está em `rh_registrar_ponto`, não na tela: a hora de
+referência é a do servidor, e conferir só no aparelho deixaria a regra na mão
+do relógio do celular.
+
+O mínimo sai do próprio cadastro — a diferença entre a saída e a volta do
+almoço da jornada. `funcionarios.intervalo_minimo_minutos` sobrepõe quando
+preciso, e **0 desliga a trava** para quem tem jornada curta (abaixo de 6h a
+lei não exige a hora).
+
+No quiosque, `rh_funcionarios_ponto` passou a devolver o mínimo junto, então a
+tela mostra "Volta do almoço em 14 min" no cartão e desabilita o botão com o
+motivo — sem isso ela tiraria a selfie e digitaria o PIN para ser recusada no
+fim. Mudar o retorno obrigou `DROP FUNCTION` antes do `CREATE`:
+`CREATE OR REPLACE` não troca as colunas de saída.
+
+O espelho ganhou a observação **Intervalo 46min** no dia em que o almoço ficou
+abaixo do mínimo, com a contagem em `totais.intervalosCurtos`. Conferido com
+dois dias reais de novembro: 59 min acusa 1 minuto faltando, 46 min acusa 14.
+
+Fica em aberto: a jornada é uma só por funcionário, então quem faz turno da
+tarde em alguns dias aparece com "Atraso 332min" num dia de trabalho normal.
+Escala por dia da semana resolveria.
+
+Migration:
+[20261201_rh_ponto_intervalo](supabase/migrations/20261201_rh_ponto_intervalo.sql).
+
 ### 01/12/2026 (4) — espelho de ponto passou a ler atestado e falta justificada
 
 O espelho não enxergava `rh_ocorrencias`: o dia com atestado aparecia como

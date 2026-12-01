@@ -19,6 +19,7 @@ const FORM_VAZIO = {
   cargo: '', setor: '', nome_live: '', comissao_percentual: '',
   hora_entrada: '08:00', hora_saida_almoco: '12:00',
   hora_volta_almoco: '13:00', hora_saida: '17:00', tolerancia_minutos: 10,
+  intervalo_minimo_minutos: '',
   data_admissao: '', data_demissao: '',
   salario: '', tipo_contrato: 'CLT', dia_pagamento: '',
   chave_pix: '', banco: '', endereco: '',
@@ -66,6 +67,7 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
       hora_volta_almoco: hhmm(f.hora_volta_almoco, '13:00'),
       hora_saida:        hhmm(f.hora_saida,        '17:00'),
       tolerancia_minutos: f.tolerancia_minutos ?? 10,
+      intervalo_minimo_minutos: f.intervalo_minimo_minutos ?? '',
       data_admissao: f.data_admissao || '', data_demissao: f.data_demissao || '',
       salario: valorParaInput(f.salario), tipo_contrato: f.tipo_contrato || 'CLT',
       dia_pagamento: f.dia_pagamento ?? '',
@@ -108,6 +110,7 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
         hora_volta_almoco:  form.hora_volta_almoco || null,
         hora_saida:         form.hora_saida || null,
         tolerancia_minutos: form.tolerancia_minutos === '' ? 10 : Number(form.tolerancia_minutos) || 0,
+        intervalo_minimo_minutos: form.intervalo_minimo_minutos === '' ? null : Number(form.intervalo_minimo_minutos) || 0,
         // Guardado junto para quem lê só as horas do dia (VT, espelho antigo)
         carga_horaria_diaria: jornadaDoForm.horas,
         data_admissao:  form.data_admissao || null,
@@ -286,6 +289,11 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
             <Campo label="Nome nas lives">
               <input value={form.nome_live} onChange={e => setForm(p => ({ ...p, nome_live: e.target.value }))}
                 style={S.inp} placeholder="Como aparece no relatório de comissões" />
+            </Campo>
+            <Campo label="Almoço mínimo (min)">
+              <input type="number" min="0" max="240" value={form.intervalo_minimo_minutos}
+                onChange={e => setForm(p => ({ ...p, intervalo_minimo_minutos: e.target.value }))}
+                style={S.inp} placeholder={`${jornadaDoForm.intervaloMinutos} (da jornada)`} />
             </Campo>
             <Campo label="Tolerância de atraso (min)">
               <input type="number" min="0" max="60" value={form.tolerancia_minutos}

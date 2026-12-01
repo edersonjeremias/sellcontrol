@@ -26,10 +26,29 @@ const EXIGE_ANTES = {
   SAIDA:        'ENTRADA',
 }
 
-function impedimento(tipo, feitas) {
+/** Minutos que faltam para fechar o intervalo mínimo de almoço, ou 0 */
+function faltaDeAlmoco(func, marcacoesDoDia, agora = Date.now()) {
+  const minimo = Number(func?.intervalo_min)
+  if (!Number.isFinite(minimo) || minimo <= 0) return 0
+
+  const saida = marcacoesDoDia
+    .filter(m => m.funcionario_id === func.id && m.tipo === 'SAIDA_ALMOCO')
+    .map(m => new Date(m.registrado_em).getTime())
+    .sort((a, b) => b - a)[0]
+  if (!saida) return 0
+
+  return Math.max(0, minimo - Math.floor((agora - saida) / 60000))
+}
+
+function impedimento(tipo, feitas, faltaAlmoco = 0) {
   if (feitas.includes(tipo)) return 'já registrada'
   const antes = EXIGE_ANTES[tipo]
   if (antes && !feitas.includes(antes)) return `falta ${LABEL_BATIDA[antes].toLowerCase()}`
+  // A trava de verdade é no banco, pela hora do servidor. Aqui é para ela
+  // não tirar a selfie e digitar o PIN só para ser recusada no fim.
+  if (tipo === 'VOLTA_ALMOCO' && faltaAlmoco > 0) {
+    return `faltam ${faltaAlmoco} min de almoço`
+  }
   return null
 }
 
@@ -42,6 +61,8 @@ export default function PontoQuiosquePage() {
   const [semEstrutura, setSemEstrutura] = useState(false)
   const [doDia,        setDoDia]        = useState([])   // marcações de hoje
   const [hoje,         setHoje]         = useState(diaDeHoje)
+  // Relógio da tela: o contador do almoço precisa andar sozinho
+  const [agora,        setAgora]        = useState(() => Date.now())
   const [carregando,   setCarregando]   = useState(true)
 
   const [escolhido, setEscolhido] = useState(null)  // funcionário selecionado
@@ -75,6 +96,11 @@ export default function PontoQuiosquePage() {
   }, [tenantId, showToast])
 
   useEffect(() => { carregar() }, [carregar])
+
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 30000)
+    return () => clearInterval(t)
+  }, [])
 
   // A tela fica aberta o dia inteiro: sem esta checagem ela continuaria
   // mostrando as batidas de ontem depois da virada do dia.
@@ -198,6 +224,7 @@ export default function PontoQuiosquePage() {
       else if (msg.includes('Fora da loja'))  amigavel = 'Você não está na loja. O ponto só pode ser batido aqui.'
       else if (msg.includes('ja foi registrada')) amigavel = 'Essa batida já foi registrada hoje.'
       else if (msg.includes('Fora de ordem')) amigavel = msg.replace('Fora de ordem: ', 'Fora de ordem — ')
+      else if (msg.includes('Intervalo incompleto')) amigavel = msg.replace('Intervalo incompleto: f', 'F')
       else if (msg.includes('Localizacao'))   amigavel = 'Libere o acesso à localização no navegador para bater o ponto.'
       showToast(amigavel, 'error')
       setPin('')
@@ -243,6 +270,9 @@ export default function PontoQuiosquePage() {
   // ── PIN + câmera ────────────────────────────────────────────
   if (escolhido) {
     const feitas = batidasDe(escolhido.id)
+    const faltaAlmoco = faltaDeAlmoco(escolhido, doDia, agora)
+    // O que impede a batida escolhida agora: some o botão de registrar
+    const travaAtual  = tipo ? impedimento(tipo, feitas.filter(f => f !== tipo), faltaAlmoco) : null
     return (
       <AppShell title="Bater Ponto" hideTitle>
         <div className="pt-pin">
@@ -257,7 +287,7 @@ export default function PontoQuiosquePage() {
 
           <div className="pt-tipos">
             {TIPOS_BATIDA.map(t => {
-              const bloqueio = impedimento(t, feitas)
+              const bloqueio = impedimento(t, feitas, faltaAlmoco)
               return (
                 <button key={t}
                   className={`pt-tipo${tipo === t ? ' ativo' : ''}${bloqueio ? ' feito' : ''}`}
@@ -272,8 +302,12 @@ export default function PontoQuiosquePage() {
 
           {/* O que vai ser gravado, em letra grande: o erro de bater a
               batida errada vem de não reparar no seletor. */}
-          <div className={`pt-alvo${tipo ? '' : ' vazio'}`}>
-            {tipo ? <>Vai registrar <b>{LABEL_BATIDA[tipo]}</b></> : 'Escolha a batida acima'}
+          <div className={`pt-alvo${tipo && !travaAtual ? '' : ' vazio'}`}>
+            {!tipo
+              ? 'Escolha a batida acima'
+              : travaAtual
+                ? <>Ainda não dá para registrar <b>{LABEL_BATIDA[tipo]}</b><br />{travaAtual}</>
+                : <>Vai registrar <b>{LABEL_BATIDA[tipo]}</b></>}
           </div>
 
           <div className={`pt-local${local ? ' ok' : buscandoLocal ? '' : ' erro'}`}>
@@ -303,7 +337,7 @@ export default function PontoQuiosquePage() {
             </button>
           </div>
 
-          <button className="pt-btn-grande" onClick={confirmar} disabled={enviando || pin.length !== 4 || !tipo}>
+          <button className="pt-btn-grande" onClick={confirmar} disabled={enviando || pin.length !== 4 || !tipo || !!travaAtual}>
             {enviando ? 'Registrando…' : tipo ? `Registrar ${LABEL_BATIDA[tipo].toLowerCase()}` : 'Escolha a batida acima'}
           </button>
 
@@ -342,6 +376,8 @@ export default function PontoQuiosquePage() {
               const feitas   = batidasDe(f.id)
               const proxima  = proximaBatida(feitas)
               const ultima   = doDia.filter(m => m.funcionario_id === f.id).slice(-1)[0]
+              // Em almoço e ainda sem completar o intervalo: avisa antes de ela tocar
+              const esperando = proxima === 'VOLTA_ALMOCO' ? faltaDeAlmoco(f, doDia, agora) : 0
               return (
                 <button key={f.id} className="pt-card" onClick={() => abrir(f)}>
                   <span className="pt-card-nome">{f.apelido || f.nome}</span>
@@ -350,8 +386,10 @@ export default function PontoQuiosquePage() {
                       ? 'Nenhuma batida hoje'
                       : `${feitas.length} de 4 • última ${LABEL_BATIDA[ultima?.tipo] || ''} ${horaDe(ultima?.registrado_em)}`}
                   </span>
-                  <span className="pt-card-proxima">
-                    {proxima ? `Próxima: ${LABEL_BATIDA[proxima]}` : 'Dia completo'}
+                  <span className={`pt-card-proxima${esperando ? ' esperando' : ''}`}>
+                    {esperando
+                      ? `Volta do almoço em ${esperando} min`
+                      : proxima ? `Próxima: ${LABEL_BATIDA[proxima]}` : 'Dia completo'}
                   </span>
                   {!f.tem_pin && <span className="pt-card-alerta">sem PIN</span>}
                 </button>

@@ -458,6 +458,9 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
                         {hoje.dia.dentroTolerancia && <em title={`${Math.round(Math.abs(hoje.dia.saldoBruto) * 60)} min dentro da tolerância`}>na tolerância</em>}
                         {hoje.dia.atrasoMin > 0 && <em className="atraso">{hoje.dia.atrasoMin} min de atraso</em>}
                         {hoje.dia.trocado && <em className="atraso">batidas fora de ordem — confira</em>}
+                        {hoje.dia.intervaloCurto > 0 && (
+                          <em className="atraso">almoço de {hoje.dia.intervaloMin} min</em>
+                        )}
                       </div>
                     </div>
                     <div className="pt-bloco-acoes" onClick={e => e.stopPropagation()}>

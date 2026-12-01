@@ -190,3 +190,6 @@
 .pt-alvo.vazio { color: var(--yellow); font-weight: 700; }
 
 .pt-tipo:disabled { cursor: not-allowed; }
+
+/* Em almoço, aguardando completar o intervalo mínimo */
+.pt-card-proxima.esperando { color: var(--yellow); }
