@@ -585,14 +585,69 @@ export async function getOcorrencias(tenantId, { dataInicio, dataFim, funcionari
 
 export async function salvarOcorrencia(tenantId, oc) {
   const { id, funcionarios: _f, ...fields } = { ...oc, tenant_id: tid(tenantId) }
-  if (id) {
-    const { error } = await supabase.from('rh_ocorrencias').update(fields).eq('id', id)
+  let ocorrenciaId = id
+  if (ocorrenciaId) {
+    const { error } = await supabase.from('rh_ocorrencias').update(fields).eq('id', ocorrenciaId)
     if (error) throw error
-    return id
+  } else {
+    const { data, error } = await supabase.from('rh_ocorrencias').insert([fields]).select('id').single()
+    if (error) throw error
+    ocorrenciaId = data?.id
   }
-  const { data, error } = await supabase.from('rh_ocorrencias').insert([fields]).select('id').single()
-  if (error) throw error
-  return data?.id
+  await sincronizarDescontoDaOcorrencia(tid(tenantId), { ...fields, id: ocorrenciaId })
+  return ocorrenciaId
+}
+
+/**
+ * O desconto da falta vira um lançamento em Vales e Pagamentos, que é onde o
+ * acerto da funcionária acontece. Sem isso o valor ficava só no resumo da aba
+ * de ocorrências e não chegava ao pagamento.
+ *
+ * O vínculo é por `ocorrencia_id`, com índice único: regravar a ocorrência
+ * atualiza o mesmo desconto em vez de empilhar outro.
+ */
+async function sincronizarDescontoDaOcorrencia(tenantId, oc) {
+  if (!oc?.id) return
+
+  const valor = Number(oc.valor_desconto) || 0
+  const deveDescontar = oc.descontar !== false && valor > 0
+
+  const { data: existente } = await supabase
+    .from('rh_lancamentos').select('id').eq('ocorrencia_id', oc.id).maybeSingle()
+
+  if (!deveDescontar) {
+    if (existente?.id) await supabase.from('rh_lancamentos').delete().eq('id', existente.id)
+    return
+  }
+
+  const descricao = `${LABEL_OCORRENCIA[oc.tipo] || oc.tipo} em ${fmtData(oc.data)}` +
+    (Number(oc.minutos) > 0 ? ` (${oc.minutos} min)` : '')
+
+  const linha = {
+    tenant_id:      tenantId,
+    funcionario_id: oc.funcionario_id,
+    ocorrencia_id:  oc.id,
+    tipo:           'DESCONTO',
+    descricao,
+    valor,
+    data_prevista:  oc.data,
+    competencia:    competenciaDe(oc.data),
+  }
+
+  if (existente?.id) {
+    const { error } = await supabase.from('rh_lancamentos').update(linha).eq('id', existente.id)
+    if (error) throw error
+    return
+  }
+
+  const { error } = await supabase.from('rh_lancamentos')
+    .insert([{ ...linha, status: 'PENDENTE' }])
+  if (error) {
+    if (error.message?.includes('ocorrencia_id')) {
+      throw new Error('Rode a migration 20261201c_rh_ocorrencia_desconto.sql no Supabase.')
+    }
+    throw error
+  }
 }
 
 export async function excluirOcorrencia(id) {

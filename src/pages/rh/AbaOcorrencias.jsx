@@ -6,6 +6,7 @@ import {
   getFeriados, salvarFeriado, excluirFeriado,
   TIPOS_OCORRENCIA, LABEL_OCORRENCIA,
 } from '../../services/rhService'
+import { valorDescontoOcorrencia } from '../../services/pontoService'
 import { S, Campo, Modal, ModalConfirma, IconEdit, IconTrash } from './RhUI'
 
 const HOJE = isoLocal(new Date())
@@ -155,6 +156,18 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
   }
 
   const ehAtraso = form.tipo === 'ATRASO' || form.tipo === 'SAIDA_ANTECIPADA'
+
+  // O valor do desconto sai do salário: quem lança a falta não precisa
+  // calcular de cabeça, e o campo continua editável para o caso de acordo.
+  const funcDoForm = funcionarios.find(f => f.id === form.funcionario_id)
+  const sugestao   = valorDescontoOcorrencia(funcDoForm, { tipo: form.tipo, minutos: form.minutos })
+
+  // Preenche sozinho enquanto o campo estiver vazio; valor digitado manda
+  useEffect(() => {
+    if (!modal || !form.descontar) return
+    if (parseValor(form.valor_desconto) > 0 || sugestao.valor <= 0) return
+    setForm(p => ({ ...p, valor_desconto: valorParaInput(sugestao.valor) }))
+  }, [modal, form.descontar, form.valor_desconto, sugestao.valor])
 
   return (
     <>
@@ -349,6 +362,26 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
                 style={S.inp} placeholder="0,00" inputMode="numeric" />
             </Campo>
           </div>
+
+          {form.descontar && sugestao.valor > 0 && (
+            <p style={{ fontSize:11, color:'var(--muted)', margin:'-4px 0 0' }}>
+              Calculado pelo salário: <b style={{ color:'var(--text-body)' }}>{fmtR(sugestao.valor)}</b>
+              {sugestao.conta ? ` — ${sugestao.conta}` : ''}
+              {parseValor(form.valor_desconto) !== sugestao.valor && (
+                <button type="button"
+                  onClick={() => setForm(p => ({ ...p, valor_desconto: valorParaInput(sugestao.valor) }))}
+                  style={{ background:'none', border:'none', color:'var(--blue)', cursor:'pointer',
+                           fontSize:11, fontWeight:700, padding:'0 0 0 6px' }}>
+                  usar este valor
+                </button>
+              )}
+            </p>
+          )}
+          {form.descontar && !sugestao.valor && funcDoForm && !Number(funcDoForm.salario) && (
+            <p style={{ fontSize:11, color:'var(--yellow)', margin:'-4px 0 0' }}>
+              Sem salário no cadastro não dá para calcular o desconto. Preencha em Funcionários.
+            </p>
+          )}
           <Campo label="Observação">
             <textarea value={form.observacao}
               onChange={e => setForm(p => ({ ...p, observacao: e.target.value }))}

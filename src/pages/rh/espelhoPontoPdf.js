@@ -102,6 +102,7 @@ export function gerarEspelhoPdf({ empresa = {}, funcionario = {}, competencia, e
     if (d.atrasoMin)   obs.push(`Atraso ${d.atrasoMin}min`)
     if (d.trocado)     obs.push('Batidas fora de ordem')
     if (d.intervaloCurto) obs.push('Intervalo ' + d.intervaloMin + 'min')
+    if (d.horasDescontadas > 0) obs.push('Descontado em folha')
     if (d.noturno)     obs.push('Noturno')
     if (d.dentroTolerancia) obs.push(`Tolerância ${Math.round(Math.abs(d.saldoBruto) * 60)}min`)
     if (d.incompleto)  obs.push('Batida faltando')

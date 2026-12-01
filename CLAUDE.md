@@ -137,6 +137,38 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (7) — desconto da falta é calculado e chega ao acerto
+
+Quem lançava a falta tinha que calcular o valor de cabeça, e o número ficava
+preso no resumo da aba: **não chegava em Vales e Pagamentos**, que é onde o
+acerto acontece. Pior, o mesmo dia era cobrado duas vezes — em dinheiro pelo
+desconto e em horas pelo saldo do espelho.
+
+Três partes:
+
+- `valorDescontoOcorrencia` calcula pelo salário: dia de falta é
+  **salário ÷ 30** (CLT art. 64 — mês comercial, não o número de dias do mês),
+  e atraso é `minutos × valor da hora ÷ 60`, com a hora saindo do dia dividido
+  pela jornada. O campo nasce preenchido, mostra a conta ao lado e continua
+  editável. **O DSR não entra**: falta sem justificativa também faz perder o
+  descanso da semana, mas isso é decisão da loja e sumiria se calculado por
+  dentro.
+- A ocorrência passa a gerar um lançamento `DESCONTO` em Vales e Pagamentos,
+  amarrado por `rh_lancamentos.ocorrencia_id` (índice único, `ON DELETE
+  CASCADE`): regravar atualiza o mesmo desconto, apagar a ocorrência leva o
+  lançamento junto. Como `DESCONTO` está fora dos tipos que viram conta a
+  pagar, não contamina o Contas a Pagar.
+- **Dia descontado em folha sai da conta de horas**: `previstas` do dia vira
+  zero (ou cai os minutos do atraso), então o saldo não debita o que já foi
+  cobrado em dinheiro. O espelho marca **Descontado em folha**.
+
+Conferido: salário de R$ 2.000 dá R$ 66,67 de falta e R$ 4,17 em 30 minutos de
+atraso; com o desconto lançado, o dia da falta sai de −8h00 para 0h00 no saldo
+e continua contando como falta.
+
+Migration:
+[20261201c_rh_ocorrencia_desconto](supabase/migrations/20261201c_rh_ocorrencia_desconto.sql).
+
 ### 01/12/2026 (6) — horário flexível, para quem não tem hora fixa de entrar
 
 A jornada é uma só por funcionário e todo dia era medido contra ela: quem

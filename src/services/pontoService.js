@@ -56,6 +56,50 @@ export function minutosDeHora(h) {
 const hhmm = (h) => String(h || '').slice(0, 5)
 
 /**
+ * Quanto vale descontar uma falta ou um atraso.
+ *
+ * Dia de falta é o salário dividido por 30, como manda a CLT (art. 64):
+ * o mês comercial tem 30 dias para esse cálculo, não o número de dias do
+ * mês nem o de dias trabalhados. A hora sai do dia dividido pela jornada.
+ *
+ * Não entra aqui o DSR: falta sem justificativa também faz perder o
+ * descanso semanal remunerado daquela semana. É uma decisão da loja, e
+ * some sem avisar se for calculada por dentro.
+ */
+export function valorDescontoOcorrencia(funcionario, { tipo, minutos } = {}) {
+  const salario = Number(funcionario?.salario) || 0
+  if (!salario) return { valor: 0, valorDia: 0, valorHora: 0, conta: null }
+
+  const jornada   = jornadaDe(funcionario)
+  const valorDia  = salario / 30
+  const horasDia  = jornada.horas || 8
+  const valorHora = horasDia > 0 ? valorDia / horasDia : 0
+
+  const arredonda = (n) => Math.round(n * 100) / 100
+
+  if (tipo === 'FALTA') {
+    return {
+      valor: arredonda(valorDia), valorDia: arredonda(valorDia), valorHora: arredonda(valorHora),
+      conta: `salário ÷ 30 = ${arredonda(valorDia).toFixed(2).replace('.', ',')} por dia`,
+    }
+  }
+
+  if (tipo === 'ATRASO' || tipo === 'SAIDA_ANTECIPADA') {
+    const min = Number(minutos) || 0
+    return {
+      valor: arredonda((valorHora / 60) * min),
+      valorDia: arredonda(valorDia), valorHora: arredonda(valorHora),
+      conta: min
+        ? `${min} min × ${arredonda(valorHora).toFixed(2).replace('.', ',')} por hora ÷ 60`
+        : 'informe os minutos para calcular',
+    }
+  }
+
+  // Atestado e folga não descontam
+  return { valor: 0, valorDia: arredonda(valorDia), valorHora: arredonda(valorHora), conta: null }
+}
+
+/**
  * Em que pé está o dia, lendo a sequência das batidas. Quem bateu a saída
  * consta como fora, mesmo que ainda esteja na loja: o ponto registra o que
  * foi marcado, não o que parece.
@@ -260,6 +304,21 @@ export function montarEspelho({
 
   // Atestado e falta justificada abonam o dia: sem isto o espelho cobrava
   // como falta o dia que a lei manda pagar, e o saldo do mês saía errado.
+  // Falta descontada em folha sai da conta de horas: ja foi cobrada em
+  // dinheiro, e debitar o banco de horas tambem cobraria duas vezes.
+  const descontados = new Map()
+  ocorrencias.forEach(o => {
+    if (o.descontar === false || !(Number(o.valor_desconto) > 0)) return
+    if (o.tipo === 'ATESTADO' || o.tipo === 'FOLGA' || o.justificada) return
+    const dia = String(o.data).slice(0, 10)
+    const atual = descontados.get(dia)
+    const minutos = Number(o.minutos) || 0
+    descontados.set(dia, {
+      diaTodo: atual?.diaTodo || minutos === 0,
+      minutos: (atual?.minutos || 0) + minutos,
+    })
+  })
+
   const abonos = new Map()
   ocorrencias.forEach(o => {
     const dia = String(o.data).slice(0, 10)
@@ -343,7 +402,13 @@ export function montarEspelho({
     // Dia que ainda não chegou não deve horas nem é falta: sem isto o mês
     // inteiro nasce no vermelho já no dia 1º.
     const futuro    = dia > hoje
-    const previstas = diaUtil && !futuro ? carga : 0
+    const previstasBase = diaUtil && !futuro ? carga : 0
+
+    const descontado = descontados.get(dia)
+    const horasDescontadas = descontado
+      ? (descontado.diaTodo ? previstasBase : Math.min(descontado.minutos / 60, previstasBase))
+      : 0
+    const previstas = Number(Math.max(0, previstasBase - horasDescontadas).toFixed(2))
 
     // Horas abonadas por atestado ou falta justificada. Sem minutos
     // informados, abona o que faltou para fechar a jornada — é o caso de
@@ -391,6 +456,8 @@ export function montarEspelho({
       intervaloMin,
       intervaloCurto,
       previstas,
+      previstasBase,
+      horasDescontadas,
       atrasoMin,
       dentroTolerancia,
       abonadas,
