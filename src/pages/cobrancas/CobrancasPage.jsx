@@ -178,6 +178,7 @@ export default function CobrancasPage() {
   // Modal confirmação
   const [confirm, setConfirm] = useState(null)  // { msg, onSim }
   const [confirmando, setConfirmando] = useState(false)
+  const [refazendoLink, setRefazendoLink] = useState(false)
   const [bloqueio, setBloqueio] = useState(null) // peças já em romaneio
 
   // Modal dividir pagamento
@@ -407,6 +408,28 @@ export default function CobrancasPage() {
     })
   }
 
+  // Gera de novo o link do Mercado Pago pelo total que está gravado agora.
+  // Serve para as cobranças cujo link ficou com o valor antigo depois de um
+  // desconto — o link não se atualiza sozinho, cada um é uma preferência nova
+  // lá no Mercado Pago.
+  async function refazerLink(cobranca) {
+    setRefazendoLink(true)
+    try {
+      const mp = await gerarPreferenciaMp({
+        cliente: cobranca.cliente, total: Number(cobranca.total),
+        whatsapp: cobranca.whatsapp, data: fmtData(cobranca.data),
+        live: cobranca.live, idCobranca: cobranca.id, tenantId,
+      })
+      await atualizarCobranca(cobranca.id, { link_mp: mp.link, id_mp: mp.id_mp })
+      const at = { ...cobranca, link_mp: mp.link, id_mp: mp.id_mp }
+      setSel(at)
+      setCobrancas(prev => prev.map(c => c.id === cobranca.id ? at : c))
+      showToast(`Link refeito por ${formatMoeda(cobranca.total)}`)
+    } catch (e) {
+      showToast('Erro ao refazer o link: ' + e.message, 'error')
+    } finally { setRefazendoLink(false) }
+  }
+
   async function sincronizar(cobranca) {
     setSincronizando(true)
     try {
@@ -470,13 +493,19 @@ export default function CobrancasPage() {
       let novoStatus = sel.status
       let novaDataPagamento = sel.data_pagamento
 
+      // O total com desconto vai para o banco ANTES de pedir o link novo: quem
+      // decide quanto o link cobra é `api/criar-preferencia-mp`, lendo o total
+      // da cobrança. Pedindo o link primeiro, ele voltava com o valor cheio —
+      // a tela mostrava R$ 59,90 e o Mercado Pago cobrava R$ 99,00.
+      await atualizarCobranca(sel.id, { itens, total: novoTotal })
+
       if (novoTotal > 0) {
         try {
           const mp = await gerarPreferenciaMp({ cliente: sel.cliente, total: novoTotal, whatsapp: sel.whatsapp, data: fmtData(sel.data), live: sel.live, idCobranca: sel.id, tenantId })
           novoLink = mp.link; novoIdMp = mp.id_mp
         } catch (e) {
           console.warn('MP indisponível:', e.message)
-          showToast('Link MP não atualizado: ' + e.message, 'warning')
+          showToast('Desconto salvo, mas o link ainda cobra o valor antigo: ' + e.message, 'error')
         }
       } else {
         // 💰 Total R$ 0,00 = Quitado com crédito → Marcar como PAGO automaticamente
@@ -489,8 +518,6 @@ export default function CobrancasPage() {
       }
 
       await atualizarCobranca(sel.id, {
-        itens,
-        total: novoTotal,
         link_mp: novoLink,
         id_mp: novoIdMp,
         status: novoStatus,
@@ -866,6 +893,16 @@ export default function CobrancasPage() {
                 <button onClick={() => enviarWhatsApp(sel, 'lembrete')}
                   style={{ width: '100%', height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(251,188,4,0.1)', color: 'var(--yellow)', border: '1px solid rgba(251,188,4,0.3)', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 12, marginBottom: 8 }}>
                   Lembrete
+                </button>
+              )}
+
+              {/* Refazer o link — para cobrança cujo link ficou com o valor velho */}
+              {sel.status !== 'PAGO' && sel.status !== 'BAIXADO' && sel.status !== 'CANCELADO' && Number(sel.total) > 0 && (
+                <button
+                  onClick={() => refazerLink(sel)}
+                  disabled={refazendoLink}
+                  style={{ width: '100%', height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'rgba(138,180,248,0.12)', color: 'var(--blue)', border: '1px solid rgba(138,180,248,0.35)', borderRadius: 6, cursor: refazendoLink ? 'wait' : 'pointer', fontWeight: 600, fontSize: 12, marginBottom: 8, opacity: refazendoLink ? 0.6 : 1 }}>
+                  {refazendoLink ? 'Refazendo…' : `Refazer link de pagamento (${formatMoeda(sel.total)})`}
                 </button>
               )}
 

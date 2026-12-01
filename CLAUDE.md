@@ -137,6 +137,40 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 01/12/2026 (3) — link do Mercado Pago cobrava o valor sem o desconto
+
+Recibo mostrando R$ 59,90 e a tela do Mercado Pago pedindo R$ 99,00: o desconto
+de crédito entrava na cobrança mas não no link.
+
+A causa é a trava de 26/11. `api/criar-preferencia-mp` **reescreve o valor do
+item com o total que a cobrança tem no banco** — é o que impede alguém de pedir
+um link de R$ 1 para uma dívida de R$ 300. Só que `aplicarDesconto` pedia o
+link **antes** de gravar o total novo: o servidor lia os R$ 99,00 ainda
+gravados e devolvia um link de R$ 99,00, que era então salvo ao lado do total
+de R$ 59,90. A tela ficava certa e a cobrança errada.
+
+A ordem passou a ser a mesma que o fluxo de cupom já usava desde 26/11 — grava
+o valor, depois pede o link. Corrigido em três lugares:
+
+- `aplicarDesconto`, em [CobrancasPage](src/pages/cobrancas/CobrancasPage.jsx).
+- `sincronizarCobrancaComVendas`, que tinha a mesma inversão.
+- `dividirPagamento`: redividir em valores diferentes saía com os links da
+  divisão anterior, porque o servidor fixa cada parte pelo `valor_pN` gravado.
+  Agora os valores novos vão ao banco antes dos links. Na primeira divisão não
+  há nada gravado e o passo é pulado.
+
+**`chamarMpApi` passou a conferir o link que voltou.** Se a preferência vier
+com valor diferente do pedido, vira erro na tela e o link é descartado. Era
+exatamente o que faltava: o servidor reescrever o valor em silêncio é a trava
+funcionando, e não havia nada do outro lado para notar que o número mudou.
+
+Cobrança que já ficou com o link errado não se conserta sozinha (cada link é
+uma preferência nova no Mercado Pago, e Sincronizar não refaz o link quando o
+total não mudou). Para essas, botão **Refazer link de pagamento** no painel da
+cobrança, mostrando por quanto o link vai sair.
+
+Só front e `api/`. Sem migration.
+
 ### 01/12/2026 (2) — crédito devolvido três vezes ao excluir a cobrança
 
 Cliente com R$ 39,10 de crédito ficou com R$ 117,30 depois que uma cobrança foi

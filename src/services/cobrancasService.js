@@ -217,6 +217,11 @@ export async function sincronizarCobrancaComVendas(tenantId, cobranca) {
   const mudou = Math.abs(novoTotal - Number(cobranca.total)) > 0.01
   const semLink = !link_mp || link_mp === ''
 
+  // O total vai para o banco ANTES do link: quem decide o valor do link é
+  // `api/criar-preferencia-mp`, lendo a cobrança. Pedindo o link primeiro, ele
+  // voltava com o total antigo.
+  await atualizarCobranca(cobranca.id, { itens: novosItens, total: novoTotal })
+
   if (novoTotal > 0 && (mudou || semLink)) {
     try {
       const mp = await gerarPreferenciaMp({ cliente: cobranca.cliente, total: novoTotal, whatsapp: cobranca.whatsapp, data: cobranca.data, live: cobranca.live, idCobranca: cobranca.id, tenantId })
@@ -230,7 +235,7 @@ export async function sincronizarCobrancaComVendas(tenantId, cobranca) {
   }
 
   const campos = { itens: novosItens, total: novoTotal, link_mp, id_mp }
-  await atualizarCobranca(cobranca.id, campos)
+  await atualizarCobranca(cobranca.id, { link_mp, id_mp })
   return { ...cobranca, ...campos }
 }
 
@@ -252,6 +257,21 @@ async function chamarMpApi(tenant_id, payload, signal) {
     throw new Error(json.message || json.error || `Erro ${resp.status} no Mercado Pago`)
   }
   if (!json.init_point) throw new Error('Link não retornado pelo Mercado Pago.')
+
+  // `api/criar-preferencia-mp` reescreve o valor do item com o que a cobrança
+  // deve no banco — é a trava contra link de R$ 1 numa dívida de R$ 300. O
+  // efeito colateral é que pedir o link ANTES de gravar o total novo devolve um
+  // link com o valor velho, e a cliente paga errado sem ninguém ver. Conferir
+  // aqui transforma isso em erro na tela em vez de cobrança errada.
+  const pedido = Number(payload?.items?.[0]?.unit_price || 0)
+  const gerado = Number(json?.items?.[0]?.unit_price ?? pedido)
+  if (pedido > 0 && Math.abs(gerado - pedido) > 0.01) {
+    throw new Error(
+      `O link saiu com ${formatMoeda(gerado)} para uma cobrança de ${formatMoeda(pedido)}. ` +
+      'O valor gravado na cobrança está diferente — link descartado.'
+    )
+  }
+
   return { link: json.init_point, id_mp: String(json.id) }
 }
 
@@ -362,6 +382,30 @@ export async function dividirPagamento(cobranca, valorParte1, tenantId) {
     }
   }
 
+  async function salvarDivisao(dados) {
+    const resp = await fetch('/api/dividir-pagamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idCobranca: cobranca.id, dados_divisao: dados }),
+    })
+    const result = await resp.json().catch(() => ({}))
+    if (!resp.ok) throw new Error(result.error || 'Erro ao salvar divisão no banco')
+    return result
+  }
+
+  // Redividir em valores diferentes: os novos valores vão para o banco antes
+  // dos links, porque `api/criar-preferencia-mp` fixa cada parte pelo
+  // `valor_pN` gravado. Sem isso, os links saíam com os valores da divisão
+  // anterior. Na primeira divisão não há nada gravado e este passo é pulado.
+  const antes = cobranca.dados_divisao || {}
+  const redividindo =
+    Number(antes.valor_p1 || 0) > 0 &&
+    (Math.abs(Number(antes.valor_p1) - v1) > 0.01 || Math.abs(Number(antes.valor_p2 || 0) - v2) > 0.01)
+
+  if (redividindo) {
+    await salvarDivisao({ valor_p1: v1, valor_p2: v2, link_p1: '', link_p2: '', id_mp_pref_p1: '', id_mp_pref_p2: '' })
+  }
+
   const [pref1, pref2] = await Promise.all([criarPref(v1, 1), criarPref(v2, 2)])
 
   const dados_divisao = {
@@ -369,13 +413,7 @@ export async function dividirPagamento(cobranca, valorParte1, tenantId) {
     link_p2: pref2.link, valor_p2: v2, status_p2: 'PENDENTE', id_mp_pref_p2: pref2.id_mp,
   }
 
-  const resp = await fetch('/api/dividir-pagamento', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idCobranca: cobranca.id, dados_divisao }),
-  })
-  const result = await resp.json().catch(() => ({}))
-  if (!resp.ok) throw new Error(result.error || 'Erro ao salvar divisão no banco')
+  await salvarDivisao(dados_divisao)
   return { dados_divisao }
 }
 
