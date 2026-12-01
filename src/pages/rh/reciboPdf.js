@@ -98,9 +98,12 @@ export function gerarReciboPdf({
   doc.setFont('helvetica', 'normal')
   doc.text(String(empresa.nome_loja || empresa.nome || '—'), margem + 26, y)
 
-  // configuracoes.cpf_cnpj é o documento do remetente (muitas vezes o CPF do
-  // dono); o da empresa é configuracoes.cnpj. O rótulo segue o que veio.
-  const docEmpresa = soNumeros(empresa.cnpj || empresa.cpf_cnpj)
+  // O empregador é a empresa. configuracoes.cpf_cnpj é o documento do
+  // REMETENTE das encomendas — costuma ser o CPF do dono e serve para o
+  // frete, não para dizer quem emprega num papel que o funcionário assina.
+  // Por isso o CPF do remetente não vale aqui: ou é CNPJ, ou não sai nada.
+  const cnpjConfig = soNumeros(empresa.cpf_cnpj)
+  const docEmpresa = soNumeros(empresa.cnpj) || (cnpjConfig.length === 14 ? cnpjConfig : '')
   if (docEmpresa) {
     y += 6
     doc.setFont('helvetica', 'bold')

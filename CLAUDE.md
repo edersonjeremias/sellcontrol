@@ -159,6 +159,30 @@ título aparece na tela porque `hidden` também não existe. Em código novo, us
 
 Só front. Sem migration.
 
+### 01/12/2026 (9) — recibo de pagamento saía com o CPF do dono
+
+O cabeçalho do recibo caía em `configuracoes.cpf_cnpj` quando não havia CNPJ,
+e esse campo é o documento do **remetente das encomendas** — serve para o
+frete, não para dizer quem emprega num papel que a funcionária assina. Mesmo
+erro já corrigido no espelho de ponto em 02/11; o recibo ficou para trás.
+
+Agora o documento do empregador ou é CNPJ ou não sai: CPF de remetente não
+vale como documento de empregador, e documento errado é pior que documento
+nenhum.
+
+Para o campo não ficar vazio, `meu_tenant_empresa()` (SECURITY DEFINER)
+devolve nome e CNPJ **da própria empresa de quem chamou** — a RLS de `tenants`
+só deixa o master ler a tabela, e abrir a tabela inteira para resolver um
+cabeçalho seria desproporcional. `getEmpresaDocumentos` completa o que falta
+ao carregar o RH, e a migration copia `tenants.cnpj` para `configuracoes.cnpj`
+quando este estiver vazio.
+
+Conferido gerando o PDF: com só o CPF do remetente não sai documento nenhum;
+com o CNPJ preenchido sai o CNPJ.
+
+Migration:
+[20261201d_rh_cnpj_do_tenant](supabase/migrations/20261201d_rh_cnpj_do_tenant.sql).
+
 ### 01/12/2026 (8) — a ocorrência mostra em que acerto o desconto caiu
 
 O desconto nasce com a **data da ocorrência**, então a falta de 10/11 cai no

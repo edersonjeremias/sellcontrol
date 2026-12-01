@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import AppShell from '../../components/ui/AppShell'
-import { getFuncionarios, getDestinoWhats, setDestinoWhats } from '../../services/rhService'
+import { getFuncionarios, getDestinoWhats, setDestinoWhats, getEmpresaDocumentos } from '../../services/rhService'
 import { getConfig } from '../../services/configService'
 import AbaFuncionarios from './AbaFuncionarios'
 import AbaVales from './AbaVales'
@@ -48,7 +48,10 @@ export default function RhPage() {
 
   useEffect(() => {
     if (!tenantId) return
-    getConfig(tenantId).then(setEmpresa).catch(() => setEmpresa(null))
+    getConfig(tenantId)
+      .then(getEmpresaDocumentos)   // completa o CNPJ pelo cadastro da empresa
+      .then(setEmpresa)
+      .catch(() => setEmpresa(null))
   }, [tenantId])
 
   const props = { tenantId, showToast, funcionarios, empresa, recarregarFuncionarios: carregarFuncionarios }

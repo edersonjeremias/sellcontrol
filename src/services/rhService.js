@@ -656,6 +656,27 @@ async function sincronizarDescontoDaOcorrencia(tenantId, oc) {
  * lançamento nasce com a data da falta e some do filtro do mês corrente,
  * dando a impressão de que não foi criado.
  */
+/**
+ * Cabeçalho dos documentos do RH: nome e CNPJ da empresa.
+ *
+ * O CNPJ fica em `configuracoes.cnpj`, mas quem só preencheu no cadastro da
+ * empresa (tenants) teria o campo vazio — e o recibo sairia sem o documento
+ * do empregador, ou, pior, com o CPF do remetente das encomendas. O RPC lê o
+ * tenant de quem está logado, sem abrir a tabela para ninguém.
+ */
+export async function getEmpresaDocumentos(config) {
+  const temCnpj = String(config?.cnpj || '').replace(/\D/g, '').length === 14
+  if (temCnpj) return config
+
+  const { data, error } = await supabase.rpc('meu_tenant_empresa')
+  if (error) return config   // função ainda não criada: segue sem o CNPJ
+
+  const linha = Array.isArray(data) ? data[0] : data
+  if (!linha?.cnpj) return config
+
+  return { ...(config || {}), cnpj: linha.cnpj, nome_loja: config?.nome_loja || linha.nome }
+}
+
 export async function getDescontosDeOcorrencias(tenantId, ids) {
   if (!ids?.length) return {}
   const { data, error } = await supabase
