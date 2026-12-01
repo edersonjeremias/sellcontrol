@@ -129,7 +129,7 @@ BEGIN
     -- na sacolinha da cliente.
     AND UPPER(TRANSLATE(TRIM(COALESCE(v.status, '')),
         'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ',
-           'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC')) NOT IN (
+        'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC')) NOT IN (
       'CANCELADO', 'DEVOLUCAO', 'GERAR CREDITO', 'CREDITO GERADO'
     )
   ORDER BY v.created_at DESC;
