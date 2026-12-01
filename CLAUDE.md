@@ -137,6 +137,26 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 30/11/2026 (2) — peça baixada à mão não saía da sacolinha
+
+[20261130b](supabase/migrations/20261130b_sacolinha_alinha_enviado.sql) alinha
+o portal com a Expedição em duas regras que divergiam:
+
+- O portal exigia  para dar a peça como enviada — critério que
+  **eu** introduzi em 20261117b para separar o  da cobrança. Só que
+  baixa manual (dropdown da Expedição ou SQL) não grava data nenhuma: a peça
+  sumia da Expedição e ficava presa na sacolinha da cliente. Agora vale o
+  mesmo critério do painel —  é baixa de expedição,  em
+  maiúsculas é cobrança disparada.
+-  faltava na lista de exclusão do portal. Saía da Expedição
+  e continuava na sacolinha.
+
+A comparação passou a ignorar acento, como
+[statusVenda.js](src/lib/statusVenda.js) já fazia.
+
+**Critério que depende de campo preenchido por um caminho só é critério
+frágil**: toda baixa feita fora daquele caminho vira exceção invisível.
+
 ### 30/11/2026 — a cliente vê em que pé está o pacote
 
 A peça já separada ficava na sacolinha sem sinal nenhum: não dava para saber
