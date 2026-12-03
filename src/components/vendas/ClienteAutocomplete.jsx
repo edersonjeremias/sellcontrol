@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { navigateNext } from '../ui/AutocompleteInput'
+import NotaCliente from './NotaCliente'
+import { chaveCliente } from '../../lib/cliente'
 
 export default function ClienteAutocomplete({
   value = '',
@@ -10,6 +12,7 @@ export default function ClienteAutocomplete({
   className = '',
   disabled = false,
   list = [],  // ✅ Recebe lista de clientes já carregada
+  notas = {}, // Mapa { chaveCliente(@) -> nota }, para o chip de reputação
 }) {
   const [open, setOpen] = useState(false)
   const [activeIdx, setActiveIdx] = useState(-1)
@@ -140,7 +143,10 @@ export default function ClienteAutocomplete({
               className={i === activeIdx ? 'dropdown-item-active' : ''}
               onMouseDown={e => { e.preventDefault(); select(item) }}
             >
-              {item}
+              <span className="autocomplete-item-linha">
+                <span className="autocomplete-item-nome">{item}</span>
+                <NotaCliente nota={notas[chaveCliente(item)]} compacto />
+              </span>
             </li>
           ))}
         </ul>

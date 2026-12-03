@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { COBRANCA_ENVIADA, cobrancaFoiEnviada } from '../../lib/statusVenda'
 import AutocompleteInput, { navigateNext, navigatePrevious } from '../ui/AutocompleteInput'
 import ClienteAutocomplete from './ClienteAutocomplete'
+import NotaCliente from './NotaCliente'
+import { chaveCliente } from '../../lib/cliente'
 
 // NAVEGAÇÃO DOM DIRETA (Performance crítica - não depende de state)
 function navegarProximoInput(currentElement) {
@@ -91,6 +93,7 @@ function copyToClipboard(text) {
 
 function TabelaRow({
   linha, listas, tenantId,
+  notas = {},
   onFieldChange, onClienteBlur, onClienteSelect, onIsBlocked, onEnterNoCliente,
   onAbrirModal, onAbrirFila,
   onEnviar, onEstornar, onCopiar, onExcluir, onCobrar,
@@ -278,12 +281,18 @@ function TabelaRow({
             value={linha.cliente_nome}
             tenantId={tenantId}
             list={listas?.clientes || []}
+            notas={notas}
             onChange={v => upd('cliente_nome', v)}
             onSelect={(v) => onClienteSelect?.(linha._key, v)}
             onEnterKey={onEnterNoCliente}
             onBlur={() => onClienteBlur?.(linha._key)}
             disabled={camposDesabilitados}
           />
+          {/* Nota de quem já foi escolhido: o dropdown fecha, e sem o chip
+              aqui a reputação só apareceria durante a digitação. */}
+          {linha.cliente_nome?.trim() && (
+            <NotaCliente nota={notas[chaveCliente(linha.cliente_nome)]} />
+          )}
           {linha.status_pagamento === 'PAGO' && (
             <span style={{
               fontSize: 10,

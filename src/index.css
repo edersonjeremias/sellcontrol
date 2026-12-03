@@ -860,6 +860,11 @@ input[type="date"] { color-scheme: dark; }
 .autocomplete-list li.active,
 .autocomplete-list li.dropdown-item-active { background: var(--blue); color: #171717; font-weight: 600; }
 
+/* Linha do autocomplete de cliente: nome à esquerda, nota à direita. A lista
+   tem max-width 320px, então o nome é quem cede espaço — a nota nunca sai. */
+.autocomplete-item-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.autocomplete-item-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
 /* ── Autocomplete no modal ── */
 .modal-autocomplete-input {
   width: 100%;
@@ -998,7 +1003,12 @@ tbody td { padding: 5px 5px; border-bottom: 1px solid var(--table-border); verti
 .linha-cancelada td { opacity: 0.45; text-decoration: line-through; }
 .linha-cancelada .col-status td, .linha-cancelada td.col-status { text-decoration: none; opacity: 1; }
 .col-preco { min-width: 60px; } .col-cod { min-width: 58px; text-align: center; }
-.col-cliente { min-width: 170px; }
+/* 200px, e não 170: a coluna passou a levar o chip da nota ao lado do nome.
+   Com a largura antiga o input do cliente perdia 30px justamente na tela em
+   que se digita mais rápido. min-width: 0 no wrapper deixa o input ceder
+   espaço ao chip em vez de empurrá-lo para fora da célula. */
+.col-cliente { min-width: 200px; }
+.col-cliente .autocomplete-wrapper { min-width: 0; }
 .cell-select { appearance: none; -webkit-appearance: none; -moz-appearance: none; }
 .acoes-wrapper { display: flex; gap: 5px; justify-content: center; align-items: center; }
 .btn-action-sm { background: rgba(255,255,255,0.03); border: 1px solid var(--border-light); border-radius: 6px; cursor: pointer; padding: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; outline: none; }

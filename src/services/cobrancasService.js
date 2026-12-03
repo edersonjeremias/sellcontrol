@@ -4,6 +4,7 @@ import { COBRANCA_ENVIADA } from '../lib/statusVenda'
 import { siteUrl } from '../lib/siteUrl'
 import { DOMINIO_EMAIL_INTERNO } from '../lib/emailInterno'
 import { exigirTenant } from '../lib/tenant'
+import { chaveCliente } from '../lib/cliente'
 import { parseMoney } from '../utils/moeda'
 
 const tid = (tenantId) => exigirTenant(tenantId, 'cobrancasService')
@@ -463,7 +464,9 @@ export async function getClientesParaCobranca(tenantId) {
 // Nome de cliente casa ignorando ponto, traço e underline (bruhcorreia =
 // bruh.correia), mas sempre por igualdade: o `ilike('%ana%')` que havia aqui
 // pegava o crédito da mariana e devolvia dinheiro na conta errada.
-const nomeNorm = (n) => String(n || '').toLowerCase().trim().replace(/[._-]/g, '')
+// Delega para a fonte única (src/lib/cliente.js): a nota do cliente usa a
+// mesma chave, e duas cópias desta regra divergiriam na primeira mudança.
+const nomeNorm = chaveCliente
 const cent = (v) => Math.round((Number(v) || 0) * 100) / 100
 
 // Retorna Map { 'nomeCliente' -> saldo } para todos com saldo > 0

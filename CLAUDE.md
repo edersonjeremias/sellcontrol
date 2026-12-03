@@ -196,6 +196,83 @@ Detalhes de medida em
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 03/12/2026 (7) — a nota do cliente ao lado do @ na digitação da live
+
+Quem digita a live decidia no escuro: o bloqueio por cobrança pendente, que já
+existia, responde "tem dívida agora" e nada mais. Quem pagou com 15 dias de
+atraso três vezes e hoje está quitada passava como cliente nova. Agora o @
+leva um **chip colorido** com a nota, no dropdown do autocomplete e ao lado do
+nome já escolhido: verde ≥90, amarelo 70–89, laranja 50–69, vermelho <50, com
+o detalhe no hover ("2 atrasos, pior: 9 dias · 1 peça cancelada").
+
+A nota parte de 100 e desconta o histórico de 12 meses: **1 ponto por dia de
+atraso** e **3 por peça cancelada** na Expedição. Cobrança paga no dia **soma
+1 de volta**, até o limite de 100.
+
+Quatro decisões, que são o conteúdo da tarefa:
+
+- **Teto de 5 pontos por cobrança atrasada.** Sem teto, uma cobrança de R$ 30
+  parada há 8 meses vale −240 e a nota para de comparar clientes: vira só
+  "quem tem dívida velha", e a cliente que atrasou dois dias fica igual à que
+  nunca pagou.
+- **O vencimento não é o dia da live, é `GREATEST(data, created_at)`.** A
+  cobrança é gravada quando a loja roda "gerar cobranças do dia"; gerar no dia
+  seguinte faria todo mundo nascer com um dia de atraso — atraso da loja
+  descontado da cliente.
+- **Bônus por pagar no dia**, senão a nota só pune: cliente boa e cliente nova
+  ficariam as duas em 100. Com o bônus, quem paga em dia há dois anos tem
+  folga para um tropeço, e quem não tem histórico cai no primeiro atraso.
+- **Cliente sem histórico não recebe nota**, recebe o selo cinza **novo**. 100
+  ali leria como "ótima pagadora" quando o certo é "não sei ainda".
+
+**O cancelamento entra sem motivo gravado, e isso é uma escolha consciente.**
+`vendas.status = 'Cancelado'` é um valor só: peça cancelada por falta de
+estoque, defeito ou erro de preço desconta da cliente igual a desistência
+dela. Preferimos entregar hoje com o detalhe no hover, para a pessoa julgar, a
+esperar um campo de motivo na Expedição. Quando esse campo existir, é filtrar
+dentro de `cliente_notas`.
+
+A conta é do banco (`cliente_notas`), não do navegador: são duas varreduras de
+12 meses em `cobrancas` e `vendas`, e trazer essas linhas para somar na tela
+custaria mais que a página inteira. Roda uma vez, na abertura de Vendas, e
+vira um mapa que o autocomplete consulta a cada tecla sem ir ao banco. Fica
+**fora de `listas`** de propósito: aquele objeto é substituído inteiro pelos
+três recarregamentos de cadastro da tela, e a nota iria embora em cada um.
+
+Quatro detalhes que davam erro silencioso:
+
+- **`SECURITY DEFINER` com checagem de `users_perfil` por dentro.** A policy de
+  `vendas` é `USING (true)`, então sem a checagem bastaria o `tenant_id` de
+  outra empresa para ler a reputação da carteira de clientes dela.
+- **Cobrança paga sem `data_pagamento`** (baixa manual antiga) conta zero dia.
+  Pelo caminho normal ela cairia no ramo "pendente" e acumularia atraso até
+  hoje — cobrando de quem já pagou. Também não ganha bônus: não se sabe
+  quando entrou.
+- **A chave do cliente é o @ normalizado**, agora em
+  [src/lib/cliente.js](src/lib/cliente.js) (`chaveCliente`), com
+  `cobrancasService.nomeNorm` delegando. 'bruh.correia' e 'bruhcorreia' são a
+  mesma pessoa, e sem isso o histórico dela se dividiria em dois.
+- **A seção de pesos em Configurações só aparece depois da migration.**
+  `saveConfig` manda o form inteiro num upsert: coluna inexistente derruba o
+  salvamento da tela toda. Como a Vercel publica no push e o SQL é aplicado à
+  mão, existe uma janela entre os dois — nela a seção fica escondida e fora do
+  payload, em vez de quebrar Configurações.
+
+Os seis pesos ficam em `configuracoes` (base, ponto por dia, teto por
+cobrança, peso do cancelamento, bônus e janela em meses), editáveis em
+Configurações → Configurações da Empresa. Zero em qualquer um desliga aquele
+critério. Convenção de cobrança é coisa de cada loja.
+
+Coluna CLIENTE de Vendas foi de 170px para 200px: ela passou a levar o chip ao
+lado do nome, e com a largura antiga o input perdia espaço justamente na tela
+em que se digita mais rápido.
+
+Não entra no catálogo de módulos: não é página nem canal público, é
+comportamento da tela de Vendas, que já é vendida.
+
+Migration:
+[20261203_nota_cliente](supabase/migrations/20261203_nota_cliente.sql).
+
 ### 03/12/2026 (6) — Produtos soma o custo e o preço do que está filtrado
 
 Depois de cadastrar o lote do dia não havia como saber quanto ele custou nem

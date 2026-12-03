@@ -64,7 +64,18 @@ function AbaConfiguracoes({ tenantId, showToast }) {
     token_melhor_envio: '',
     melhor_envio_api_url: 'https://sandbox.melhorenvio.com.br',
     margem_frete: 10,
+    nota_base: 100,
+    nota_peso_atraso_dia: 1,
+    nota_teto_atraso: 5,
+    nota_peso_cancelamento: 3,
+    nota_bonus_em_dia: 1,
+    nota_janela_meses: 12,
   })
+  // `saveConfig` manda o form inteiro num upsert: coluna que ainda não existe
+  // no banco derruba o salvamento da tela TODA. A Vercel publica no push e a
+  // migration é aplicada à mão, então existe uma janela entre as duas — e nela
+  // esta seção fica escondida e fora do payload, em vez de quebrar o resto.
+  const [temNota, setTemNota]   = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [mostrarToken, setMostrarToken] = useState(false)
   const [mostrarTokenME, setMostrarTokenME] = useState(false)
@@ -82,6 +93,7 @@ function AbaConfiguracoes({ tenantId, showToast }) {
         token_me_length: cfg?.token_melhor_envio?.length || 0
       })
       if (cfg) {
+        setTemNota(Object.prototype.hasOwnProperty.call(cfg, 'nota_base'))
         setForm({
           mp_access_token: cfg.mp_access_token || '',
           desconto_pix_percentual: cfg.desconto_pix_percentual || 0,
@@ -101,6 +113,14 @@ function AbaConfiguracoes({ tenantId, showToast }) {
           token_melhor_envio: cfg.token_melhor_envio || '',
           melhor_envio_api_url: cfg.melhor_envio_api_url || 'https://sandbox.melhorenvio.com.br',
           margem_frete: cfg.margem_frete || 10,
+          // ?? e não ||: zero aqui é intencional (desligar o peso), e
+          // || 1 ressuscitaria o padrão a cada abertura da tela.
+          nota_base: cfg.nota_base ?? 100,
+          nota_peso_atraso_dia: cfg.nota_peso_atraso_dia ?? 1,
+          nota_teto_atraso: cfg.nota_teto_atraso ?? 5,
+          nota_peso_cancelamento: cfg.nota_peso_cancelamento ?? 3,
+          nota_bonus_em_dia: cfg.nota_bonus_em_dia ?? 1,
+          nota_janela_meses: cfg.nota_janela_meses ?? 12,
         })
         setPacotes(cfg.pacotes || [])
       }
@@ -150,7 +170,11 @@ function AbaConfiguracoes({ tenantId, showToast }) {
         whatsapp: form.whatsapp,
         token_me_length: form.token_melhor_envio?.length || 0
       })
-      await saveConfig(tenantId, form)
+      const payload = { ...form }
+      if (!temNota) {
+        Object.keys(payload).filter(k => k.startsWith('nota_')).forEach(k => { delete payload[k] })
+      }
+      await saveConfig(tenantId, payload)
       showToast('Configurações salvas!')
     } catch (e) {
       showToast('Erro ao salvar: ' + e.message, 'error')
@@ -292,6 +316,121 @@ function AbaConfiguracoes({ tenantId, showToast }) {
           </div>
         )}
       </div>
+
+      {/* ── Nota do cliente ── */}
+      {temNota && (
+      <div style={{ marginBottom: 28, padding: 16, background: 'var(--card-bg)', borderRadius: 8 }}>
+        <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 8, fontWeight: 600 }}>
+          ⭐ Nota do Cliente (tela de Vendas)
+        </label>
+
+        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 14, lineHeight: 1.5 }}>
+          O chip colorido ao lado do @ na digitação da live. A nota parte da base e
+          desconta o histórico da janela: atraso no pagamento e peça cancelada na
+          Expedição. Cobrança paga no dia soma de volta, até o limite da base — é o que
+          dá folga a quem paga em dia há muito tempo.
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 16 }}>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Nota base
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={form.nota_base}
+              onChange={e => setForm(p => ({ ...p, nota_base: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              Cliente sem histórico. Também é o teto da nota.
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Por dia de atraso
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={form.nota_peso_atraso_dia}
+              onChange={e => setForm(p => ({ ...p, nota_peso_atraso_dia: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              Pontos perdidos a cada dia depois do vencimento.
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Teto por cobrança
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={form.nota_teto_atraso}
+              onChange={e => setForm(p => ({ ...p, nota_teto_atraso: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              O máximo que UMA cobrança atrasada custa. Sem teto, uma dívida velha afunda a nota e ela para de comparar clientes.
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Por peça cancelada
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={form.nota_peso_cancelamento}
+              onChange={e => setForm(p => ({ ...p, nota_peso_cancelamento: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              Vale para todo status Cancelado da Expedição — inclusive cancelamento da loja, que hoje não grava motivo. O hover do chip mostra quantas foram.
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Bônus por pagar no dia
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={form.nota_bonus_em_dia}
+              onChange={e => setForm(p => ({ ...p, nota_bonus_em_dia: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              Somado por cobrança paga na data. Zero deixa a nota só com punição.
+            </div>
+          </div>
+          <div>
+            <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 6, fontWeight: 600 }}>
+              Janela (meses)
+            </label>
+            <input
+              type="number"
+              min="1"
+              value={form.nota_janela_meses}
+              onChange={e => setForm(p => ({ ...p, nota_janela_meses: e.target.value === '' ? 0 : Number(e.target.value) }))}
+              style={{ ...SI, maxWidth: 110 }}
+            />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>
+              Histórico mais antigo que isso não conta mais.
+            </div>
+          </div>
+        </div>
+
+        <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 14, lineHeight: 1.5 }}>
+          Zero em qualquer peso desliga aquele critério. A nota é recalculada no banco a
+          cada vez que a tela de Vendas é aberta — mudança aqui aparece na próxima
+          abertura, não na aba já aberta.
+        </div>
+      </div>
+      )}
 
       {/* ── Embalagens ── */}
       <div style={{ marginBottom: 28 }}>

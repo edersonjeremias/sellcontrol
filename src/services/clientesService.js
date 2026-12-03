@@ -369,3 +369,41 @@ export async function saveDetalhes(tenantId, instagram, d) {
     .select().single()
   return { data, error }
 }
+
+// ── Nota do cliente ─────────────────────────────────────────────────────────
+// Reputação de pagamento, mostrada ao lado do @ na tela de Vendas. A conta é
+// feita no banco (função `cliente_notas`), não aqui: são duas varreduras de
+// `cobrancas` e `vendas` na janela de 12 meses, e trazer essas linhas para o
+// navegador só para somá-las custaria mais que a tela inteira.
+//
+// Devolve um mapa { chaveCliente(@) -> nota }, pronto para o autocomplete
+// consultar a cada tecla sem nenhuma ida ao banco.
+export async function getNotasClientes(tenantId) {
+  const tid = exigirTenant(tenantId, 'clientesService.getNotasClientes')
+
+  const { data, error } = await supabase.rpc('cliente_notas', { p_tenant_id: tid })
+
+  // Nota é informação de apoio: sem a migration aplicada, ou com erro de rede,
+  // a tela de Vendas tem de continuar funcionando sem o chip. Travar a
+  // digitação da live por causa de um enfeite seria o pior dos dois mundos.
+  if (error) {
+    console.warn('⚠️ Nota do cliente indisponível:', error.message)
+    return {}
+  }
+
+  const mapa = {}
+  ;(data || []).forEach(r => {
+    if (!r?.cliente_key) return
+    mapa[r.cliente_key] = {
+      nota:          Number(r.nota) || 0,
+      atrasos:       Number(r.atrasos) || 0,
+      diasAtraso:    Number(r.dias_atraso) || 0,
+      piorAtraso:    Number(r.pior_atraso) || 0,
+      pendentes:     Number(r.pendentes) || 0,
+      cancelamentos: Number(r.cancelamentos) || 0,
+      emDia:         Number(r.em_dia) || 0,
+      eventos:       Number(r.eventos) || 0,
+    }
+  })
+  return mapa
+}

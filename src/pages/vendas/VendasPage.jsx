@@ -8,6 +8,7 @@ import {
   getLiveParaRestaurar, listarLivesSalvas,
 } from '../../services/vendasService'
 import { getConfig, saveConfig, getVendasPermissoes } from '../../services/configService'
+import { getNotasClientes } from '../../services/clientesService'
 import { getProdutos } from '../../services/produtosService'
 import { criarCobranca, gerarPreferenciaMp, cancelarCobranca } from '../../services/cobrancasService'
 import { salvarBackupRemoto, getBackupRemoto, limparBackupRemoto, listarBackupsDoTenant, getBackupDeUsuario } from '../../services/backupService'
@@ -137,6 +138,10 @@ export default function VendasPage() {
   const [linhas,      setLinhas]      = useState([])
   const [listas,      setListas]      = useState({ produtos: [], modelos: [], cores: [], marcas: [], clientes: [] })
   const [globalDB,    setGlobalDB]    = useState({ lives: [], bloqueados: {} })
+  // Nota do cliente: mapa { chave do @ -> reputação }. Fica fora de
+  // `listas`, que é substituída inteira pelos três recarregamentos de
+  // cadastro da tela — a nota iria embora junto em cada um deles.
+  const [notas,       setNotas]       = useState({})
   const [config,      setConfig]      = useState({ codigo_automatico: false, proximo_codigo: 100, modo_promocao: false })
   const [permissoes,  setPermissoes]  = useState({ pode_editar_enviadas: true })
   const [dataLive,    setDataLive]    = useState(() => {
@@ -644,11 +649,13 @@ export default function VendasPage() {
       setBusy(true, 'Iniciando...')
       try {
         console.log('📦 Iniciando carregamento das listas... tenant_id:', tenantId)
-        const [db, lst, cfg, perms] = await Promise.all([
+        const [db, lst, cfg, perms, nts] = await Promise.all([
           getDadosIniciais(tenantId),
           getListas(tenantId),
           getConfig(tenantId),
-          getVendasPermissoes(profile?.id)
+          getVendasPermissoes(profile?.id),
+          // Nunca rejeita: sem a nota a live continua sendo digitada.
+          getNotasClientes(tenantId).catch(() => ({}))
         ])
         console.log('📊 Listas carregadas:', {
           total_clientes: lst?.clientes?.length || 0,
@@ -665,6 +672,7 @@ export default function VendasPage() {
           nome_loja: cfg?.nome_loja || ''
         })
         setPermissoes(perms)
+        setNotas(nts || {})
         setPronto(true)
         setTabelaMsg('📋 Para começar: Preencha Data + Nome da Live → Clique "+ Novo" para adicionar produtos')
       } catch (err) {
@@ -2607,6 +2615,7 @@ export default function VendasPage() {
                     return (
                       <TabelaRow key={l._key}
                         linha={l} listas={listas} tenantId={tenantId}
+                        notas={notas}
                         cols={colsConfig}
                         config={config}
                         podeEditarEnviadas={permissoes.pode_editar_enviadas}
