@@ -29,8 +29,83 @@ function parsePeso(valor) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// SOMAR CUSTO E PREÇO DO QUE ESTÁ FILTRADO
+// ═══════════════════════════════════════════════════════════════
+
+// Soma todas as peças do filtro, não só a página à vista: a paginação é do
+// servidor, e somar o que está na tela daria o total de 10 peças.
+//
+// O PostgREST devolve no máximo 1000 linhas por requisição e não avisa que
+// cortou, então a soma vem por blocos até a última página — sem isso, acima
+// de 1000 peças o rodapé mostraria um total menor sem nada indicar o corte.
+const BLOCO_SOMA = 1000
+const MAX_BLOCOS = 50 // 50 mil peças; acima disso a soma volta incompleta e avisa
+
+export async function getTotaisProdutos(tenantId, filtros = {}) {
+  const totais = { custo: 0, preco: 0, pecas: 0, incompleto: false }
+
+  for (let bloco = 0; bloco < MAX_BLOCOS; bloco++) {
+    let query = aplicarFiltros(
+      supabase.from('produtos').select('custo, preco').eq('tenant_id', tenantId),
+      filtros
+    ).range(bloco * BLOCO_SOMA, (bloco + 1) * BLOCO_SOMA - 1)
+
+    if (filtros.signal) query = query.abortSignal(filtros.signal)
+
+    const { data, error } = await query
+    if (error) throw error
+
+    for (const p of data || []) {
+      totais.custo += p.custo || 0
+      totais.preco += p.preco || 0
+      totais.pecas++
+    }
+
+    if (!data || data.length < BLOCO_SOMA) return totais
+  }
+
+  totais.incompleto = true
+  return totais
+}
+
+// ═══════════════════════════════════════════════════════════════
 // BUSCAR PRODUTOS
 // ═══════════════════════════════════════════════════════════════
+
+// Os mesmos recortes para a lista, a contagem e a soma: se divergirem, o
+// rodape mostra o total de um conjunto que a tela nao esta exibindo
+function aplicarFiltros(query, filtros) {
+  if (filtros.ativo !== undefined) {
+    query = query.eq('ativo', filtros.ativo)
+  }
+
+  if (filtros.busca) {
+    const termos = filtros.busca.toLowerCase().split(',').map(t => t.trim()).filter(Boolean)
+    termos.forEach(termo => {
+      query = query.or(`produto.ilike.%${termo}%,modelo.ilike.%${termo}%,cor.ilike.%${termo}%,marca.ilike.%${termo}%,codigo.ilike.%${termo}%,tamanho.ilike.%${termo}%`)
+    })
+  }
+
+  // gte descarta quantidade nula, zerada e negativa
+  if (filtros.comEstoque) {
+    query = query.gte('quantidade', 1)
+  }
+
+  // Só as peças que estão no ar na loja pública
+  if (filtros.publicadosLoja) {
+    query = query.eq('publicado_loja', true)
+  }
+
+  if (filtros.dataInicio) {
+    query = query.gte('created_at', new Date(filtros.dataInicio + 'T00:00:00').toISOString())
+  }
+
+  if (filtros.dataFim) {
+    query = query.lte('created_at', new Date(filtros.dataFim + 'T23:59:59').toISOString())
+  }
+
+  return query
+}
 
 export async function getProdutos(tenantId, filtros = {}) {
   try {
@@ -38,61 +113,16 @@ export async function getProdutos(tenantId, filtros = {}) {
     const contar = filtros.contar !== false
 
     let countQuery = contar
-      ? supabase
-          .from('produtos')
-          .select('*', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId)
+      ? aplicarFiltros(
+          supabase.from('produtos').select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId),
+          filtros
+        )
       : null
 
-    // Query para buscar dados
-    let query = supabase
-      .from('produtos')
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .order('created_at', { ascending: false })
-
-    // Filtro por ativo/inativo
-    if (filtros.ativo !== undefined) {
-      query = query.eq('ativo', filtros.ativo)
-      if (countQuery) countQuery = countQuery.eq('ativo', filtros.ativo)
-    }
-
-    // Filtro por busca de texto (produto, modelo, cor, marca, código)
-    if (filtros.busca) {
-      const termos = filtros.busca.toLowerCase().split(',').map(t => t.trim()).filter(Boolean)
-
-      // Para cada termo, busca em múltiplos campos
-      termos.forEach(termo => {
-        const orCondition = `produto.ilike.%${termo}%,modelo.ilike.%${termo}%,cor.ilike.%${termo}%,marca.ilike.%${termo}%,codigo.ilike.%${termo}%,tamanho.ilike.%${termo}%`
-        query = query.or(orCondition)
-        if (countQuery) countQuery = countQuery.or(orCondition)
-      })
-    }
-
-    // Filtro por estoque. gte descarta quantidade nula, zerada e negativa
-    if (filtros.comEstoque) {
-      query = query.gte('quantidade', 1)
-      if (countQuery) countQuery = countQuery.gte('quantidade', 1)
-    }
-
-    // Só as peças que estão no ar na loja pública
-    if (filtros.publicadosLoja) {
-      query = query.eq('publicado_loja', true)
-      if (countQuery) countQuery = countQuery.eq('publicado_loja', true)
-    }
-
-    // Filtro por data de cadastro
-    if (filtros.dataInicio) {
-      const dataInicioObj = new Date(filtros.dataInicio + 'T00:00:00')
-      query = query.gte('created_at', dataInicioObj.toISOString())
-      if (countQuery) countQuery = countQuery.gte('created_at', dataInicioObj.toISOString())
-    }
-
-    if (filtros.dataFim) {
-      const dataFimObj = new Date(filtros.dataFim + 'T23:59:59')
-      query = query.lte('created_at', dataFimObj.toISOString())
-      if (countQuery) countQuery = countQuery.lte('created_at', dataFimObj.toISOString())
-    }
+    let query = aplicarFiltros(
+      supabase.from('produtos').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false }),
+      filtros
+    )
 
     // Paginação
     const page = filtros.page || 1

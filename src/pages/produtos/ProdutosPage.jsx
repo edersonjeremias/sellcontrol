@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   getProdutos, criarProduto, atualizarProduto, desativarProduto, reativarProduto,
-  getProximoCodigo, verificarCodigoExiste, formatMoney, parseMoney,
+  getProximoCodigo, verificarCodigoExiste, formatMoney, parseMoney, getTotaisProdutos,
   definirPublicadoLoja, motivoNaoPublicavel, linkPecaLoja
 } from '../../services/produtosService'
 import { getListas } from '../../services/vendasService'
@@ -120,12 +120,14 @@ export default function ProdutosPage() {
     loja: true,
     peso: false,
     descricao: true,
+    totais: false,
   })
 
   // Estados de paginação
   const [paginaAtual, setPaginaAtual] = useState(1)
   const [totalPaginas, setTotalPaginas] = useState(1)
   const [totalRegistros, setTotalRegistros] = useState(0)
+  const [totais, setTotais] = useState(null)
   const itensPorPagina = 10
 
   // Estados de ordenação
@@ -220,6 +222,35 @@ export default function ProdutosPage() {
 
     return () => controller.abort()
   }, [tenantId, mostrarInativos, mostrarSemEstoque, soLoja, filtroBusca, dataInicio, dataFim, paginaAtual, showToast])
+
+  // Soma do que está filtrado. Fora do efeito da lista de propósito: o total
+  // não muda ao virar de página, e somar de novo a cada página seria varrer
+  // o catálogo inteiro à toa.
+  useEffect(() => {
+    if (!tenantId || !cols.totais) {
+      setTotais(null)
+      return
+    }
+    const controller = new AbortController()
+
+    getTotaisProdutos(tenantId, {
+      ativo: !mostrarInativos,
+      busca: filtroBusca.trim() || undefined,
+      comEstoque: !mostrarSemEstoque,
+      publicadosLoja: soLoja || undefined,
+      dataInicio: dataInicio || undefined,
+      dataFim: dataFim || undefined,
+      signal: controller.signal
+    })
+      .then(t => { if (!controller.signal.aborted) setTotais(t) })
+      .catch(err => {
+        if (controller.signal.aborted) return
+        console.error('Erro ao somar produtos:', err)
+        setTotais(null)
+      })
+
+    return () => controller.abort()
+  }, [tenantId, cols.totais, mostrarInativos, mostrarSemEstoque, soLoja, filtroBusca, dataInicio, dataFim])
 
   // Filtro de busca (apenas remove deletados localmente)
   const produtosFiltrados = useMemo(() => {
@@ -1094,6 +1125,10 @@ export default function ProdutosPage() {
                 <input type="checkbox" checked={cols.loja} onChange={e => setCols(c => ({ ...c, loja: e.target.checked }))} />
                 Botão da loja
               </label>
+              <label>
+                <input type="checkbox" checked={cols.totais} onChange={e => setCols(c => ({ ...c, totais: e.target.checked }))} />
+                Somar custo e preço
+              </label>
               <button onClick={() => setShowSettings(false)} className="btn-primary" style={{ marginTop: 14, width: '100%' }}>
                 Fechar
               </button>
@@ -1182,6 +1217,34 @@ export default function ProdutosPage() {
             </table>
           </div>
         </div>
+
+        {/* Soma do filtro inteiro, não só da página à vista */}
+        {cols.totais && totais && (
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 20,
+            margin: '0 24px', padding: '10px 16px',
+            background: 'var(--card-bg)', border: '1px solid var(--border-light)',
+            borderRadius: 8, fontSize: 13
+          }}>
+            <span style={{ color: 'var(--muted)' }}>
+              {totais.pecas} {totais.pecas === 1 ? 'peça' : 'peças'} no filtro
+            </span>
+            <span style={{ color: 'var(--muted)' }}>
+              Custo <strong style={{ color: 'var(--text-header)', fontSize: 14 }}>R$ {formatMoney(totais.custo)}</strong>
+            </span>
+            <span style={{ color: 'var(--muted)' }}>
+              Preço <strong style={{ color: 'var(--green)', fontSize: 14 }}>R$ {formatMoney(totais.preco)}</strong>
+            </span>
+            {totais.custo > 0 && (
+              <span style={{ color: 'var(--muted)' }}>
+                Margem <strong style={{ color: 'var(--text-header)', fontSize: 14 }}>R$ {formatMoney(totais.preco - totais.custo)}</strong>
+              </span>
+            )}
+            {totais.incompleto && (
+              <span style={{ color: 'var(--yellow)' }}>soma parcial: filtro grande demais</span>
+            )}
+          </div>
+        )}
 
         {/* Paginação Desktop */}
         {pronto && totalRegistros > 0 && (

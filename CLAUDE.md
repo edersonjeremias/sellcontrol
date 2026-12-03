@@ -196,6 +196,37 @@ Detalhes de medida em
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 03/12/2026 (6) — Produtos soma o custo e o preço do que está filtrado
+
+Depois de cadastrar o lote do dia não havia como saber quanto ele custou nem
+quanto vai render: era somar na calculadora. A engrenagem ganhou **Somar
+custo e preço**, que abre uma barra acima da paginação com peças, custo,
+preço e a margem entre os dois. Nasce desligada — é número de gestão, não do
+dia a dia.
+
+A soma é do **filtro inteiro**, não da página. A paginação é do servidor e
+mostra 10 por vez: somar o que está na tela diria R$ 1.400 onde o lote de 44
+peças custou R$ 6.000. Como o recorte tem que ser idêntico ao da lista, os
+filtros saíram de dentro de `getProdutos` para `aplicarFiltros`, usada pelas
+três queries (lista, contagem e soma) — duplicar a condição é garantir que um
+dia elas divirjam e o rodapé passe a somar outro conjunto.
+
+**O PostgREST devolve no máximo 1000 linhas e não avisa que cortou.** Uma
+soma simples passaria a mentir em silêncio no dia em que o catálogo passasse
+de mil peças, mostrando um total menor sem nada na tela indicando o corte.
+`getTotaisProdutos` lê em blocos de 1000 até a última página, e acima de 50
+mil peças devolve `incompleto` — a barra então diz que a soma é parcial.
+
+A soma fica **fora do efeito da lista**: ela não muda ao virar de página, e
+repeti-la a cada página varreria o catálogo à toa. Em compensação ela só
+refaz quando um filtro muda — editar um preço na tabela não move o total até
+a lista ser recarregada.
+
+Soma o valor de cada peça, **sem multiplicar pela quantidade**: muita peça
+tem o estoque em branco, e multiplicar zeraria a maior parte do lote.
+
+Só front. Sem migration.
+
 ### 03/12/2026 (5) — a chave colapsada: container que dimensiona input
 
 Duas telas quebraram com a chave: em Vendas a opção "Sem estoque" virou uma
