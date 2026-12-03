@@ -284,6 +284,7 @@ export async function getVendas(tenantId = null, dataLive, liveNome, opts = {}) 
     tamanho:      row.tamanho      || '',
     preco:        row.preco != null ? formatMoney(row.preco) : '',
     codigo:       row.codigo       || '',
+    _produtoId:   row.produto_id   || null,
     cliente_nome: row.cliente_nome || '',
     data_live:    row.data_live    || '',
     live_nome:    row.live_nome    || '',
@@ -421,6 +422,9 @@ export async function salvarVendas(tenantId = null, linhas, dataLiveOrOpts, live
       preco: parseMoney(l.preco),
       preco_promocional: parseMoney(l.preco_promocional),
       codigo: l.codigo || '',
+      // Qual peça do cadastro é esta linha. O gatilho de estoque usa isto;
+      // sem ele sobra o código, que 86% do catálogo repete.
+      produto_id: l._produtoId || null,
       cliente_nome: l.cliente_nome || '',
       data_live: temCliente ? (dataLive || null) : null,
       live_nome: temCliente ? (liveNome || '') : '',

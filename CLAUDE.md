@@ -273,6 +273,40 @@ comportamento da tela de Vendas, que já é vendida.
 Migration:
 [20261203_nota_cliente](supabase/migrations/20261203_nota_cliente.sql).
 
+### 03/12/2026 (7) — o estoque baixava da peça errada, e ninguém via
+
+Relato: excluir a linha na lixeira não devolvia a peça ao estoque. O
+diagnóstico mostrou outra coisa — os dois gatilhos ativos, **40 de 40**
+vendas do dia com `estoque_produto_id` preenchido. A baixa e a devolução
+sempre rodaram. O que estava errado era **de qual peça**.
+
+20261121b casou venda com produto pelo código, assumindo que o código
+identificasse a peça. Não identifica: **2.493 das 2.909 peças ativas (86%)**
+dividem código com outra, e o código 1104 sozinho responde por dez peças —
+Regata, Pijama, Blusinha, Manta, Camiseta, Vestido. O desempate
+(`publicado_loja DESC, quantidade DESC, created_at DESC`) escolhia uma
+qualquer: vendia-se o Vestido e baixava de uma Regata. Ao excluir, a
+devolução voltava certinho — para a Regata. Quem olhava o Vestido via o
+estoque intacto e concluía que não voltava.
+
+Quando a linha vem da busca de produtos a tela **sabe** qual peça é. O id
+ficava em `_produtoId`, em memória, e nunca chegava ao banco. Agora vai em
+`vendas.produto_id` e tem prioridade sobre o código
+([20261203b](supabase/migrations/20261203b_vendas_estoque_por_produto_id.sql)).
+O gatilho passou a escutar `produto_id` além de `cliente_nome` e `codigo`.
+
+**O palpite continua para peça digitada à mão**, que não tem outra pista — e
+com 86% de códigos repetidos ele continua errando. A saída para esse caso é
+cadastro com código próprio, não código melhor de adivinhar.
+
+Fica em aberto: as vendas antigas têm `estoque_produto_id` apontando para a
+peça sorteada, então o estoque de boa parte do catálogo está trocado entre
+peças de mesmo código. Corrigir exige saber qual peça era de verdade, e essa
+informação não foi guardada.
+
+**Premissa de identificador se confere contando**, não lendo o código que a
+usa: a função parecia correta e rodou duas semanas acertando a peça errada.
+
 ### 03/12/2026 (6) — Produtos soma o custo e o preço do que está filtrado
 
 Depois de cadastrar o lote do dia não havia como saber quanto ele custou nem
