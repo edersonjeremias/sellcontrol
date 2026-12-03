@@ -196,6 +196,26 @@ Detalhes de medida em
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 03/12/2026 (4) — chave menor e modal que não corta mais
+
+A chave de ontem ficou grande demais numa lista de dez opções: trilho de
+`44x26` virou `38x22` (bolinha 18), e `switch-sm` foi de `34x20` para
+`30x18`. O respiro da linha caiu de `10px` para `5px` — a chave já dá altura
+sozinha. A linha saiu de 46px para 32px, e o modal de colunas de Produtos
+encolheu de ~500px para ~370px.
+
+**O corte em cima e embaixo, porém, não era tamanho — era falta de teto.**
+`.modal-config` não tinha `max-height` nenhum. Como o overlay centraliza, o
+que passa da janela não sobra embaixo: some metade de cada lado ao mesmo
+tempo, e quem olha nem percebe que falta opção. Agora tem
+`max-height: calc(100vh - 40px)` com rolagem interna e barra escondida
+(classe nova `sem-scrollbar`, para reusar). O mesmo teto entrou no modal de
+colunas de Vendas; o de Produção já tinha.
+
+**Caixa que cresce com o conteúdo precisa de teto de altura** — a regra
+entrou no Manifesto (5.1.1). Modal centralizado que estoura a janela não
+mostra barra de rolagem nem corta só embaixo: ele esconde as duas pontas.
+
 ### 03/12/2026 (3) — opção liga/desliga virou a chave do iOS
 
 As opções do sistema eram quadradinhos de marcar do navegador, cada tela com

@@ -1065,7 +1065,7 @@ export default function ProdutosPage() {
                 Na loja
               </label>
 
-              <h3 style={{ marginTop: 20 }}>Colunas Visíveis</h3>
+              <h3 style={{ marginTop: 14 }}>Colunas Visíveis</h3>
               <label>
                 <input type="checkbox" checked={cols.genero} onChange={e => setCols(c => ({ ...c, genero: e.target.checked }))} />
                 Gênero
@@ -1094,7 +1094,7 @@ export default function ProdutosPage() {
                 <input type="checkbox" checked={cols.loja} onChange={e => setCols(c => ({ ...c, loja: e.target.checked }))} />
                 Botão da loja
               </label>
-              <button onClick={() => setShowSettings(false)} className="btn-primary" style={{ marginTop: '16px' }}>
+              <button onClick={() => setShowSettings(false)} className="btn-primary" style={{ marginTop: 14, width: '100%' }}>
                 Fechar
               </button>
             </div>

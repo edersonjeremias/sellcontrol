@@ -462,15 +462,23 @@
   background: #1a1a1a;
   border: 1px solid #333;
   border-radius: 8px;
-  padding: 24px;
+  padding: 18px 20px;
   min-width: 300px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  /* Sem teto, a lista crescia além da janela e sumia por cima e por baixo:
+     o overlay centraliza, então o que passa da tela some dos dois lados. */
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  scrollbar-width: none;          /* zero scrollbar — regra do manifesto */
+  -ms-overflow-style: none;
 }
 
+.modal-config::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
+
 .modal-config h3 {
-  margin: 0 0 16px 0;
+  margin: 0 0 8px 0;
   color: #e0e0e0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 

@@ -55,12 +55,12 @@ input[type="checkbox"]:not(.check-selecao) {
   -webkit-appearance: none;
   position: relative;
   flex: 0 0 auto;          /* em linha flex, a chave não pode ser espremida */
-  width: 44px;
-  height: 26px;
+  width: 38px;
+  height: 22px;
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 13px;
+  border-radius: 11px;
   background: var(--border-light);
   cursor: pointer;
   vertical-align: middle;
@@ -72,8 +72,8 @@ input[type="checkbox"]:not(.check-selecao)::after {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
@@ -85,7 +85,7 @@ input[type="checkbox"]:not(.check-selecao):checked {
 }
 
 input[type="checkbox"]:not(.check-selecao):checked::after {
-  transform: translateX(18px);
+  transform: translateX(16px);
 }
 
 input[type="checkbox"]:not(.check-selecao):disabled {
@@ -100,19 +100,19 @@ input[type="checkbox"]:not(.check-selecao):focus:not(:focus-visible) {
   box-shadow: none !important;
 }
 
-/* Chave menor, para barra de filtro e linha de tabela, onde 26px de altura
-   empurra o resto da linha. */
+/* Chave menor, para barra de filtro e cabeçalho de campo, onde a altura
+   da chave padrão empurra o resto da linha. */
 input[type="checkbox"].switch-sm:not(.check-selecao) {
-  width: 34px;
-  height: 20px;
-  border-radius: 10px;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
 }
 input[type="checkbox"].switch-sm:not(.check-selecao)::after {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 input[type="checkbox"].switch-sm:not(.check-selecao):checked::after {
-  transform: translateX(14px);
+  transform: translateX(12px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,7 +144,7 @@ input[type="checkbox"].check-selecao {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 5px 0;
   cursor: pointer;
   color: var(--text-body);
   font-size: 14px;
@@ -154,6 +154,11 @@ input[type="checkbox"].check-selecao {
 .lista-opcoes > label:last-child {
   border-bottom: none;
 }
+
+/* Rola por dentro sem mostrar a barra — regra de UI do manifesto. Use junto
+   de um `max-height` em qualquer caixa que possa passar da altura da janela. */
+.sem-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.sem-scrollbar::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
 
 .login-screen {
   display: flex;

@@ -52,9 +52,11 @@ a bolinha branca correndo de um lado ao outro. Cinza desligada
 preferência, coluna visível, permissão, módulo contratado, "pago", "ativo".
 Não existe quadradinho de marcar para isso no sistema.
 
-* **Medidas:** trilho `44x26px`, raio `13px`, bolinha branca `22px` com 2px de
-  folga de cada lado. A versão `switch-sm` (`34x20px`, bolinha `16px`) é para
-  linha densa — barra rápida, cabeçalho de campo, linha de tabela.
+* **Medidas:** trilho `38x22px`, raio `11px`, bolinha branca `18px` com 2px de
+  folga de cada lado. A versão `switch-sm` (`30x18px`, bolinha `14px`) é para
+  linha densa — barra rápida, cabeçalho de campo, linha de tabela. A chave é
+  menor que a do iOS de propósito: aqui a lista tem dez opções numa janela de
+  navegador, não três numa tela de celular.
 * **Como se faz:** nada. A regra do `index.css` pega
   `input[type="checkbox"]` direto, então tela nova nasce certa sem importar
   nada. Em código novo, o componente
@@ -67,7 +69,12 @@ Não existe quadradinho de marcar para isso no sistema.
   `className="lista-opcoes"`. Cada opção é um `<label>` com o `<input>`
   **antes** do texto — é isso que faz a linha inteira alternar no clique; o
   `row-reverse` do CSS é quem joga a chave para a direita, como nos Ajustes do
-  iPhone.
+  iPhone. A linha é `5px` de respiro em cima e embaixo: a chave já dá altura.
+* **Lista de opções pede teto de altura.** O overlay centraliza o modal, então
+  o que passa da janela não sobra embaixo — some em cima **e** embaixo ao mesmo
+  tempo, e a pessoa nem vê que falta coisa. Toda caixa que pode crescer leva
+  `max-height: calc(100vh - 40px)`, `overflow-y: auto` e a classe
+  `sem-scrollbar`.
 
 **A única exceção é marcar itens numa lista** — escolher clientes, linhas de
 romaneio, etiquetas para imprimir, dias de vale-transporte. Isso é seleção,
