@@ -49,19 +49,32 @@ input[type="radio"]:focus {
 
    O componente <Switch> (src/components/ui/Switch.jsx) é o caminho em código
    novo: ele já traz rótulo, descrição e a área de clique inteira.
+
+   O TAMANHO É `!important` DE PROPÓSITO. Meia dúzia de containers do sistema
+   dimensionam qualquer input que caia dentro deles — `.toolbar input`,
+   `.filter-header-bar input`, `.modal-field input`, `.cp-filtros input`,
+   `.cc-f input` — todos com `width: 100%` e `height: 36px`. A chave que caísse
+   num deles esticava ou encolhia, e quem escrevesse `width: auto` para
+   escapar ficava com o trilho colapsado e só a bolinha branca solta na tela.
+   Aqui a medida da chave ganha de qualquer container e de qualquer estilo
+   inline. Para a chave menor existe `switch-sm`, que é mais específica.
    ────────────────────────────────────────────────────────────────────────── */
 input[type="checkbox"]:not(.check-selecao) {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
   flex: 0 0 auto;          /* em linha flex, a chave não pode ser espremida */
-  width: 38px;
-  height: 22px;
+  width: 38px !important;
+  height: 22px !important;
+  min-width: 38px !important;
+  min-height: 22px !important;
+  max-width: 38px !important;
+  max-height: 22px !important;
   margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 11px;
-  background: var(--border-light);
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 11px !important;
+  background: #5f6368;
   cursor: pointer;
   vertical-align: middle;
   transition: background-color 0.2s ease;
@@ -80,6 +93,8 @@ input[type="checkbox"]:not(.check-selecao)::after {
   transition: transform 0.2s ease;
 }
 
+/* Desligada precisa de cinza claro: com `--border-light` (#3c4043) o trilho
+   sumia no fundo do card e sobrava só a bolinha branca boiando. */
 input[type="checkbox"]:not(.check-selecao):checked {
   background: var(--green);
 }
@@ -103,9 +118,13 @@ input[type="checkbox"]:not(.check-selecao):focus:not(:focus-visible) {
 /* Chave menor, para barra de filtro e cabeçalho de campo, onde a altura
    da chave padrão empurra o resto da linha. */
 input[type="checkbox"].switch-sm:not(.check-selecao) {
-  width: 30px;
-  height: 18px;
-  border-radius: 9px;
+  width: 30px !important;
+  height: 18px !important;
+  min-width: 30px !important;
+  min-height: 18px !important;
+  max-width: 30px !important;
+  max-height: 18px !important;
+  border-radius: 9px !important;
 }
 input[type="checkbox"].switch-sm:not(.check-selecao)::after {
   width: 14px;
@@ -823,8 +842,13 @@ input[type="date"] { color-scheme: dark; }
 .filter-header-bar { padding: 12px 0 0; display: flex; gap: 8px; align-items: center; width: 100%; }
 .filter-header-bar input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid #4a4a4a; border-radius: 8px; font-size: 0.9rem; background: #3a3a3a; color: var(--input-text); outline: none; transition: border-color 0.2s; }
 .filter-header-bar input:focus { border-color: var(--blue); }
-.filter-header-bar .filtro-vendas { flex: 1; max-width: 50%; }
-.filter-header-bar .filtro-produtos { flex: 1; max-width: 50%; position: relative; }
+/* Os dois campos dividem o que sobra, mas sem `max-width: 50%`: com 50% cada,
+   os dois juntos tomavam a barra inteira e a opção "Sem estoque" ao lado era
+   empurrada para fora da tela. `flex: 1 1 0` com `min-width: 0` já os deixa
+   iguais e ainda cede espaço para o que vem depois. */
+.filter-header-bar .filtro-vendas { flex: 1 1 0; min-width: 0; }
+.filter-header-bar .filtro-produtos { flex: 1 1 0; min-width: 0; position: relative; }
+.filter-header-bar > label { flex: 0 0 auto; }
 
 /* ── AUTOCOMPLETE ── */
 .autocomplete-wrapper { position: relative; width: 100%; }

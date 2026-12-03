@@ -174,7 +174,7 @@ export default function AbaTransportadoras({ tenantId, showToast }) {
                     ? prev.filter(t => t !== serv.termo)
                     : [...prev, serv.termo]
                 ))}
-                style={{ width: 18, height: 18, marginTop: 2, cursor: 'pointer', accentColor: '#f44336' }}
+                style={{ marginTop: 2, cursor: 'pointer' }}
               />
               <span>
                 <span style={{

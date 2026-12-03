@@ -196,6 +196,36 @@ Detalhes de medida em
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 03/12/2026 (5) — a chave colapsada: container que dimensiona input
+
+Duas telas quebraram com a chave: em Vendas a opção "Sem estoque" virou uma
+bolinha branca solta fora da barra, e em Configurações → Transportadoras as
+Modalidades ocultas viraram círculos por cima do texto.
+
+A causa não eram as duas telas. **Meia dúzia de containers do sistema
+dimensiona qualquer `input` que caia dentro** — `.toolbar input`,
+`.filter-header-bar input`, `.modal-field input`, `.cp-filtros input`,
+`.cc-f input`, todos com `width: 100%` e `height: 36px`. Quem escrevia o
+checkbox dentro deles punha `width: auto` para escapar; com `appearance: none`
+isso colapsa o trilho e sobra só o `::after`, a bolinha. Em Transportadoras
+sobrou um `width: 18px` que eu não tinha limpado, e 18px num raio de 11px é um
+círculo.
+
+Limpar caso a caso não resolve: o próximo container com `width: 100%` quebra
+de novo. **A medida da chave virou `!important`** (incluindo `min-`/`max-`) e
+ganha de container e de estilo inline. É onde o `!important` se paga: é o
+invariante do padrão, não um remendo de especificidade.
+
+Duas coisas a mais vieram junto:
+
+- **Trilho desligado passou de `--border-light` (#3c4043) para `#5f6368`.** O
+  cinza antigo sumia no fundo do card — a chave desligada lia como bolinha
+  branca boiando, sem trilho nenhum.
+- `.filter-header-bar`: os dois campos de busca tinham `max-width: 50%` cada,
+  então juntos tomavam a barra inteira e empurravam a opção ao lado para fora
+  da tela. Viraram `flex: 1 1 0` com `min-width: 0`, que já os deixa iguais e
+  ainda cede espaço para o que vem depois. A chave dessa barra é `switch-sm`.
+
 ### 03/12/2026 (4) — chave menor e modal que não corta mais
 
 A chave de ontem ficou grande demais numa lista de dez opções: trilho de

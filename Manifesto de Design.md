@@ -63,8 +63,16 @@ Não existe quadradinho de marcar para isso no sistema.
   [Switch](src/components/ui/Switch.jsx) já traz rótulo, descrição e a área de
   clique inteira.
 * **Nunca ponha `width`/`height`/`accentColor` no checkbox.** A chave tem
-  tamanho próprio, e estilo inline esmaga ela — foi o que tive que limpar em
-  14 telas ao criar o padrão.
+  tamanho próprio, e estilo inline esmagava ela — foi o que tive que limpar em
+  14 telas ao criar o padrão. Hoje a medida da chave é `!important` e ganha de
+  qualquer estilo inline e de qualquer container, porque meia dúzia deles
+  (`.toolbar input`, `.filter-header-bar input`, `.modal-field input`,
+  `.cp-filtros input`, `.cc-f input`) dimensionam **qualquer** input que caia
+  dentro. Quem escrevia `width: auto` para escapar deles ficava com o trilho
+  colapsado e só a bolinha branca solta na tela.
+* **Trilho desligado é `#5f6368`.** Com `--border-light` (`#3c4043`) o trilho
+  some no fundo do card e sobra a bolinha branca boiando, sem leitura de
+  "chave desligada".
 * **Lista de opções** (colunas visíveis, mostrar na lista): container com
   `className="lista-opcoes"`. Cada opção é um `<label>` com o `<input>`
   **antes** do texto — é isso que faz a linha inteira alternar no clique; o

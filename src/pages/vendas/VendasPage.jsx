@@ -2552,13 +2552,13 @@ export default function VendasPage() {
             {/* preventDefault no mousedown evita que o input perca o foco e feche a lista */}
             <label
               onMouseDown={e => e.preventDefault()}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#888', fontSize: 13, whiteSpace: 'nowrap' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#888', fontSize: 13, whiteSpace: 'nowrap' }}
             >
               <input
                 type="checkbox"
+                className="switch-sm"
                 checked={incluirSemEstoque}
                 onChange={e => setIncluirSemEstoque(e.target.checked)}
-                style={{ width: 'auto', height: 'auto', margin: 0 }}
               />
               Sem estoque
             </label>
