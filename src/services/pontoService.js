@@ -153,7 +153,18 @@ export function calcularHorasAPagar(funcionario, totais, opcoes = {}) {
     extrasNoturnas = n(bruto.noturnas * fator)
   }
 
-  const noturnasNaJornada = n(totais?.noturnasNaJornada)
+  // `separarNoturno` desligado paga tudo como hora extra comum, numa linha
+  // só. É o que faz sentido em acerto informal, onde não há folha para
+  // discriminar verba — mas não dispensa o adicional noturno se um dia essa
+  // relação for reconhecida como emprego.
+  const separarNoturno = opcoes.separarNoturno !== false
+
+  if (!separarNoturno) {
+    extrasDiurnas  = n(extrasDiurnas + extrasNoturnas)
+    extrasNoturnas = 0
+  }
+
+  const noturnasNaJornada = separarNoturno ? n(totais?.noturnasNaJornada) : 0
 
   // A redução vale para toda hora trabalhada na janela noturna
   const extrasNoturnasComputadas    = comReducaoNoturna(extrasNoturnas)
@@ -173,6 +184,7 @@ export function calcularHorasAPagar(funcionario, totais, opcoes = {}) {
 
   return {
     modo: opcoes.modo === 'saldo' ? 'saldo' : 'extras',
+    separarNoturno,
     extrasBrutas: n(totalBruto), saldo,
     salario, divisor, valorHora: dinheiro(valorHora),
     percentualExtra, percentualNoturno,

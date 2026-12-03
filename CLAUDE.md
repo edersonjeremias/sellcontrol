@@ -137,6 +137,33 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 03/12/2026 — pagar as horas numa linha só, para acerto informal
+
+O fechamento só sabia lançar as três verbas separadas, como a folha de
+registrado pede. Em acerto informal não há folha para discriminar verba, e o
+total de horas saía maior do que o saldo do espelho (8h44 + 4h57 = 13h41
+contra 7h51), o que lê como erro de conta.
+
+`separarNoturno` é a segunda escolha do modal, independente da primeira:
+
+- **quais horas** — por dia (13h41) ou saldo do mês (7h51);
+- **como lançar** — separado por verba ou uma linha só com o adicional de
+  hora extra.
+
+Com uma linha só, as horas noturnas entram como hora extra comum e o adicional
+noturno não é lançado. O modal diz isso em amarelo: serve para acerto
+informal, e **não dispensa o adicional** se a relação for reconhecida como
+emprego.
+
+Como as verbas são ligadas ao fechamento por `verba`, relançar no outro modo
+**apaga as linhas que zeraram** e atualiza a que ficou — não há lançamento
+órfão a limpar à mão.
+
+Conferido com novembro: R$ 233,79 por dia separado, R$ 134,49 saldo separado,
+R$ 117,75 saldo em linha única (7h51 × R$ 10,00 × 1,5).
+
+Só front. Sem migration.
+
 ### 01/12/2026 (9) — PDF de comissões saía com o card escuro no fim
 
 O PDF do Relatório de Comissões terminava com um retângulo preto: era o card

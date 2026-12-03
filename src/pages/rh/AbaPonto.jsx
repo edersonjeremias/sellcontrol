@@ -221,6 +221,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
       func,
       espelho,
       modo: 'extras',
+      separarNoturno: true,
       // Horas de novembro entram no acerto de dezembro: é quando a folha sai
       competenciaPagamento: pagamento,
       dataPagamento: pagamento,
@@ -230,6 +231,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
   const calculoHoras = modalHoras
     ? calcularHorasAPagar(modalHoras.func, modalHoras.espelho.totais, {
         modo: modalHoras.modo,
+        separarNoturno: modalHoras.separarNoturno,
         percentualExtra:   cerca.rh_adicional_extra   ?? 50,
         percentualNoturno: cerca.rh_adicional_noturno ?? 20,
       })
@@ -758,6 +760,27 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
             <b> acordo de banco de horas</b> assinado, e a compensação tem prazo de 6 meses.
           </p>
 
+          <div className="pt-horas-modo">
+            {[
+              [true,  'Separado por verba', 'extras, noturnas e adicional — como a folha pede'],
+              [false, 'Uma linha só',       `tudo como hora extra ${calculoHoras.percentualExtra}%`],
+            ].map(([valor, titulo, sub]) => (
+              <button key={String(valor)}
+                className={`pt-horas-op${modalHoras.separarNoturno === valor ? ' ativo' : ''}`}
+                onClick={() => setModalHoras(p => ({ ...p, separarNoturno: valor }))}>
+                <b>{titulo}</b>
+                <span>{sub}</span>
+              </button>
+            ))}
+          </div>
+          {!modalHoras.separarNoturno && (
+            <p style={{ fontSize:11, color:'var(--yellow)', margin:0, lineHeight:1.5 }}>
+              O adicional noturno das horas entre 22h e 5h não entra nesta forma.
+              Serve para acerto informal; com registro em carteira, a folha precisa das
+              verbas separadas.
+            </p>
+          )}
+
           <table className="pt-horas-tab">
             <tbody>
               <tr>
@@ -765,22 +788,22 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
                 <td>{fmtHoras(calculoHoras.extrasDiurnas)}</td>
                 <td>{fmtR(calculoHoras.valorExtrasDiurnas)}</td>
               </tr>
-              <tr>
+              {calculoHoras.separarNoturno && <tr>
                 <td>
                   Horas extras noturnas {calculoHoras.percentualExtra}% + {calculoHoras.percentualNoturno}%
                   <small>{fmtHoras(calculoHoras.extrasNoturnas)} de relógio viram {fmtHoras(calculoHoras.extrasNoturnasComputadas)} pela hora reduzida</small>
                 </td>
                 <td>{fmtHoras(calculoHoras.extrasNoturnas)}</td>
                 <td>{fmtR(calculoHoras.valorExtrasNoturnas)}</td>
-              </tr>
-              <tr>
+              </tr>}
+              {calculoHoras.separarNoturno && <tr>
                 <td>
                   Adicional noturno {calculoHoras.percentualNoturno}%
                   <small>horas da jornada normal entre 22h e 5h</small>
                 </td>
                 <td>{fmtHoras(calculoHoras.noturnasNaJornada)}</td>
                 <td>{fmtR(calculoHoras.valorAdicionalNoturno)}</td>
-              </tr>
+              </tr>}
               <tr className="total">
                 <td>Total</td><td /><td>{fmtR(calculoHoras.total)}</td>
               </tr>
