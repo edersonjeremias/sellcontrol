@@ -4,6 +4,10 @@ import {
   sincronizarContaPorPeriodoVT, removerContaDoPeriodoVT,
 } from './rhContasPagar'
 import { exigirTenant } from '../lib/tenant'
+import {
+  formatarAoDigitar, parseMoney, DIGITOS_VALOR,
+  valorParaInput as valorParaInputBase,
+} from '../utils/moeda'
 
 const tid = (tenantId) => exigirTenant(tenantId, 'rhService')
 
@@ -39,26 +43,18 @@ export function fmtDataCurta(iso) {
   return `${d}/${m}`
 }
 
+// Dinheiro do RH usa a mesma máscara do resto do sistema
+// (src/utils/moeda.js), com o teto maior: salário e vale passam de R$ 10 mil.
 export function parseValor(s) {
   if (typeof s === 'number') return s
-  if (!s) return 0
-  return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0
+  return parseMoney(s)
 }
 
-// Máscara de digitação: "1250" → "12,50"
-export function mascaraValor(s) {
-  let v = String(s).replace(/\D/g, '')
-  if (!v) return ''
-  v = (parseInt(v, 10) / 100).toFixed(2)
-  return v.replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.')
-}
+/** Máscara de digitação: "1250" → "12,50" */
+export const mascaraValor = (s) => formatarAoDigitar(s, DIGITOS_VALOR)
 
-// Número → texto do input ("12.5" → "12,50")
-export function valorParaInput(n) {
-  const v = Number(n) || 0
-  if (!v) return ''
-  return mascaraValor(String(Math.round(v * 100)))
-}
+/** Número → texto do input ("12.5" → "12,50") */
+export const valorParaInput = (n) => valorParaInputBase(n, DIGITOS_VALOR)
 
 export function mascaraTelefone(s) {
   const v = String(s || '').replace(/\D/g, '').slice(0, 11)

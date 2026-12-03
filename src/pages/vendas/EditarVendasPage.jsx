@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import AutocompleteInput from '../../components/ui/AutocompleteInput'
 import ModalConfirmacao from '../../components/ui/ModalConfirmacao'
+import { formatarAoDigitar } from '../../utils/moeda'
 
 const COLUNAS = [
   { campo: 'data_live',    label: 'Data',    cls: 'col-data' },
@@ -475,7 +476,8 @@ function ModalEdicaoVenda({ venda, listas, onSalvar, onFechar }) {
             </div>
             <div style={{ gridColumn: 'span 3' }}>
               <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', display: 'block', marginBottom: 4 }}>Preço</label>
-              <input type="text" value={form.preco} onChange={e => handleChange('preco', e.target.value)}
+              <input type="text" value={form.preco} inputMode="numeric" placeholder="0,00"
+                onChange={e => handleChange('preco', formatarAoDigitar(e.target.value))}
                 style={{ width: '100%', padding: '8px 12px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 6, color: 'var(--text)', fontSize: 14 }} />
             </div>
 

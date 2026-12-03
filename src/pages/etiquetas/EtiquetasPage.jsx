@@ -9,6 +9,7 @@ import { pesoEmKg } from '../../lib/peso'
 import { linkRastreio, sincronizarRastreio } from '../../lib/rastreio'
 import ModalPergunta from '../../components/ui/ModalPergunta'
 import { getHistoricoRomaneio } from '../../services/pedidosService'
+import { formatarAoDigitar, valorParaInput, parseMoney, DIGITOS_VALOR } from '../../utils/moeda'
 
 /**
  * Pagamento aprovado mais recente do romaneio, para distinguir o que entrou
@@ -962,7 +963,7 @@ export default function EtiquetasPage() {
       peso: romaneio.peso || '',
       produto_declaracao: romaneio.produto_declaracao || '',
       produto_quantidade: romaneio.produto_quantidade || '',
-      produto_valor_declarado: romaneio.produto_valor_declarado || '',
+      produto_valor_declarado: valorParaInput(romaneio.produto_valor_declarado, DIGITOS_VALOR),
     })
   }
 
@@ -1003,7 +1004,7 @@ export default function EtiquetasPage() {
           peso: parseFloat(formEdicao.peso) || null,
           produto_declaracao: formEdicao.produto_declaracao || null,
           produto_quantidade: parseInt(formEdicao.produto_quantidade) || null,
-          produto_valor_declarado: parseFloat(formEdicao.produto_valor_declarado) || null,
+          produto_valor_declarado: parseMoney(formEdicao.produto_valor_declarado) || null,
           status: 'pronto',
           transportadora: null,
           servico: null,
@@ -2464,10 +2465,10 @@ export default function EtiquetasPage() {
                           Valor Declarado (R$)
                         </label>
                         <input
-                          type="number"
-                          step="0.01"
+                          inputMode="numeric"
+                          placeholder="0,00"
                           value={formEdicao.produto_valor_declarado}
-                          onChange={(e) => setFormEdicao(p => ({ ...p, produto_valor_declarado: e.target.value }))}
+                          onChange={(e) => setFormEdicao(p => ({ ...p, produto_valor_declarado: formatarAoDigitar(e.target.value, DIGITOS_VALOR) }))}
                           style={{
                             width: '100%',
                             background: 'rgba(255,255,255,0.05)',

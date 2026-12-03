@@ -6,6 +6,7 @@ import {
   fmtR, getCreditosClientes, salvarCredito, excluirCredito, getClientesRelatorio,
 } from '../../services/relatorioService'
 import { getHistoricoCreditos } from '../../services/cobrancasService'
+import { formatarAoDigitar, valorParaInput, DIGITOS_VALOR } from '../../utils/moeda'
 
 // Ícones dos botões de ação — mesmo traçado das linhas de Vendas
 const IconHist = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15.5 14"/></svg>
@@ -173,7 +174,9 @@ export default function CreditosPage() {
   }
 
   function editar(c) {
-    setForm({ cliente: c.cliente || '', valor: c.valor || '', observacao: c.observacao || '' })
+    // O valor vem número do banco: sem converter, o campo mostra `169` e o
+    // primeiro toque na tecla reinterpreta tudo como centavos.
+    setForm({ cliente: c.cliente || '', valor: valorParaInput(c.valor, DIGITOS_VALOR), observacao: c.observacao || '' })
     setEditId(c.id)
     // No celular o formulário inline fica oculto: edita pelo modal
     if (isMobile) setModalForm(true)
@@ -218,7 +221,7 @@ export default function CreditosPage() {
         <ClienteAutocomplete value={form.cliente} onChange={v => ch('cliente', v)} clientes={clientes} />
       </Campo>
       <Campo label="Valor">
-        <input value={form.valor} onChange={e => ch('valor', e.target.value)} placeholder="0,00" style={S.inp} inputMode="decimal" />
+        <input value={form.valor} onChange={e => ch('valor', formatarAoDigitar(e.target.value, DIGITOS_VALOR))} placeholder="0,00" style={S.inp} inputMode="numeric" />
       </Campo>
       <Campo label="Motivo / Observação">
         <input value={form.observacao} onChange={e => ch('observacao', e.target.value)} placeholder="ex. Devolução, Presente..." style={S.inp} />

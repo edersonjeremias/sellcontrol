@@ -1,3 +1,4 @@
+import { formatarAoDigitar } from '../../utils/moeda'
 import AutocompleteInput from './AutocompleteInput'
 import ClienteAutocomplete from './ClienteAutocomplete'
 
@@ -20,8 +21,9 @@ export default function LinhaVenda({
 
   function upd(campo, val) { onUpdate?.(campo, val) }
 
+  // Máscara única do sistema, como na célula de preço da tabela de Vendas.
   function handlePreco(e) {
-    upd('preco', e.target.value.replace(/[^\d,]/g, ''))
+    upd('preco', formatarAoDigitar(e.target.value))
   }
 
   return (

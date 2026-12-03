@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import AutocompleteInput from './AutocompleteInput'
+import { formatarAoDigitar } from '../../utils/moeda'
 
 export default function ModalEdicao({ linha, listas, onConfirmar, onFechar, onBloqueio, onSalvarDireto, podeSalvarDireto = false }) {
   const [campos, setCampos] = useState({
@@ -32,8 +33,11 @@ export default function ModalEdicao({ linha, listas, onConfirmar, onFechar, onBl
     setCampos(prev => ({ ...prev, [campo]: val }))
   }
 
+  // Mesma máscara da célula de preço da tabela: antes este campo só filtrava
+  // dígitos e vírgula, então editar o preço aqui e na tabela dava resultados
+  // diferentes para a mesma digitação.
   function handlePreco(val) {
-    set('preco', val.replace(/[^\d,]/g, ''))
+    set('preco', formatarAoDigitar(val))
   }
 
   function handleClienteSelect(val) {

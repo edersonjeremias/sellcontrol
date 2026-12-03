@@ -8,6 +8,7 @@ import {
   pagarContaPagar, inserirContasPagarLote, getCategoriasContasPagar,
 } from '../../services/relatorioService'
 import { avisarBadges } from '../../services/badgesService'
+import { formatarAoDigitar, parseMoney, DIGITOS_VALOR } from '../../utils/moeda'
 
 // ── Helpers ────────────────────────────────────────────────────
 // yyyy-mm-dd no fuso local. toISOString() converte para UTC e, como o Brasil
@@ -32,17 +33,10 @@ function fmtData(iso) {
   const [y, m, d] = String(iso).slice(0, 10).split('-')
   return `${d}/${m}/${y}`
 }
-function parseValor(s) {
-  if (!s) return 0
-  return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0
-}
-function mascaraValor(s) {
-  let v = String(s).replace(/\D/g, '')
-  if (!v) return ''
-  v = (parseInt(v, 10) / 100).toFixed(2)
-  v = v.replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.')
-  return v
-}
+// Dinheiro aqui usa a máscara única do sistema (src/utils/moeda.js), com o
+// teto maior: conta a pagar passa de R$ 10 mil sem susto.
+const parseValor = (s) => parseMoney(s)
+const mascaraValor = (s) => formatarAoDigitar(s, DIGITOS_VALOR)
 
 // Parcelas sugeridas ao escolher a frequência (o usuário pode trocar)
 const PARCELAS_PADRAO = { unica: 1, sem: 4, quin: 2, mensal: 12 }

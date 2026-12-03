@@ -768,10 +768,11 @@ input[type="date"] { color-scheme: dark; }
    das colunas de texto. So em Vendas. */
 .vendas-page .col-tam { min-width: 58px; }
 /* Preco e Promo com a mesma largura, dimensionada para o maior valor que o
-   campo aceita: formatarAoDigitar limita a 6 digitos, entao o pior caso e
-   9999,99. Com menos que isso o valor sai cortado ao digitar milhar. */
+   campo aceita: formatarAoDigitar limita preco a 6 digitos, entao o pior caso
+   e 9.999,99 (com o separador de milhar). Com menos que isso o valor sai
+   cortado justamente ao passar de mil. */
 .vendas-page .col-preco,
-.vendas-page .col-promo { min-width: 92px; width: 92px; text-align: right; }
+.vendas-page .col-promo { min-width: 100px; width: 100px; text-align: right; }
 .vendas-page .col-descricao { min-width: 180px; }
 
 /* ── TABELA ── */

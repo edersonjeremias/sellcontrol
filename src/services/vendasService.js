@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { COBRANCA_ENVIADA, cobrancaFoiEnviada } from '../lib/statusVenda'
 import { exigirTenant } from '../lib/tenant'
+import { parseMoneyOuNulo } from '../utils/moeda'
 
 // tenantId enviado pelo app, com fallback para .env para compatibilidade
 const TENANT_ID = (tenantId) => exigirTenant(tenantId, 'vendasService')
@@ -15,11 +16,9 @@ export function formatMoney(val) {
   return num.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
-export function parseMoney(str) {
-  if (!str) return null
-  const num = parseFloat(String(str).replace(/\./g, '').replace(',', '.'))
-  return isNaN(num) ? null : num
-}
+// Vazio volta null (e não 0): preço em branco é "não informado", não peça de
+// graça. A conversão em si é a do sistema inteiro — src/utils/moeda.js.
+export const parseMoney = parseMoneyOuNulo
 
 // ── getDadosIniciais ───────────────────────────────────────────
 function safeQuery(promise) {

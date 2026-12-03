@@ -17,6 +17,7 @@ import {
 } from '../../lib/modulos'
 import { getCatalogoDoTenant, salvarModulosDoTenant } from '../../services/modulosService'
 import { getAllTenants } from '../../services/authService'
+import { formatarAoDigitar, valorParaInput, parseMoney, DIGITOS_VALOR } from '../../utils/moeda'
 
 const SI = {
   background: 'var(--input-bg)', border: '1px solid var(--border-light)',
@@ -226,13 +227,16 @@ export default function AbaModulosEmpresa({ showToast }) {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <span style={{ fontSize: 12, color: 'var(--muted)' }}>R$</span>
+                      {/* Campo de dinheiro do sistema. `preco_mensal` segue
+                          número no estado (a soma e o salvamento contam com
+                          isso); a máscara entra no caminho de ida e o texto
+                          sai do próprio número, sem estado espelho. */}
                       <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={m.preco_mensal}
+                        inputMode="numeric"
+                        placeholder="0,00"
+                        value={valorParaInput(m.preco_mensal, DIGITOS_VALOR)}
                         disabled={m.essencial}
-                        onChange={e => alterar(m.slug, { preco_mensal: e.target.value === '' ? 0 : Number(e.target.value) })}
+                        onChange={e => alterar(m.slug, { preco_mensal: parseMoney(formatarAoDigitar(e.target.value, DIGITOS_VALOR)) })}
                         title={`Preço padrão: ${formatarReais(precoPadrao(m.slug))}`}
                         style={{ ...SI, width: 86, textAlign: 'right', padding: '6px 8px' }}
                       />

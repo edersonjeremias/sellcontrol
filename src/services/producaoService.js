@@ -4,6 +4,7 @@ import { linkRastreio } from '../lib/rastreio'
 import { getClientes } from './clientesService'
 import { pecaNaSacolinha, STATUS_FORA_SQL } from '../lib/statusVenda'
 import { exigirTenant } from '../lib/tenant'
+import { parseMoneyOuNulo } from '../utils/moeda'
 
 const TENANT_ID = (tenantId) => exigirTenant(tenantId, 'producaoService')
 
@@ -29,12 +30,8 @@ export function slugCliente(value) {
 
 // Helpers de data no fuso local vivem em src/lib/datas.js
 
-function parseMoney(value) {
-  if (value === null || value === undefined || value === '') return null
-  const normalized = String(value).replace(/\./g, '').replace(',', '.')
-  const num = Number.parseFloat(normalized)
-  return Number.isNaN(num) ? null : num
-}
+// Conversão única do sistema — src/utils/moeda.js. Vazio volta null.
+const parseMoney = parseMoneyOuNulo
 
 function businessDaysBetween(startDateValue, endDateValue) {
   const start = parseDateLocal(startDateValue)

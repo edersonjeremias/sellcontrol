@@ -1,5 +1,7 @@
 // Pedaços de interface compartilhados pelas abas de Frete e Romaneios
 
+import { formatarAoDigitar, parseMoney, DIGITOS_VALOR } from '../../utils/moeda'
+
 export const S = {
   inp: {
     background: 'var(--input-bg)', border: '1px solid var(--input-border)',
@@ -125,17 +127,14 @@ export function partesDataHora(iso) {
 }
 
 // ── Valores ─────────────────────────────────────────────────────────────────
+// Dinheiro do frete usa a mesma máscara do resto do sistema
+// (src/utils/moeda.js), com o teto maior.
 export function parseValor(s) {
   if (s === null || s === undefined || s === '') return ''
-  return parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0
+  return parseMoney(s)
 }
 
-export function mascaraValor(s) {
-  let v = String(s).replace(/\D/g, '')
-  if (!v) return ''
-  v = (parseInt(v, 10) / 100).toFixed(2)
-  return v.replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.')
-}
+export const mascaraValor = (s) => formatarAoDigitar(s, DIGITOS_VALOR)
 
 // ── Forma de pagamento ──────────────────────────────────────────────────────
 

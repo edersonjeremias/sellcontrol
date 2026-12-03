@@ -87,17 +87,31 @@ para qualquer código novo:
    `supabase/functions/receber-solicitacao-envio`). E segredo nenhum mora em
    `src/` — tudo em `src/` vai inteiro para o navegador.
 
-## Campo de preço — um padrão só, em todo o sistema
+## Campo de dinheiro — um padrão só, em todo o sistema
 
-Qualquer campo que receba dinheiro (preço, promoção, custo, frete, valor de
-cobrança, desconto) digita igual ao da tela de Vendas. Não invente outro.
+**Todo** campo que recebe dinheiro digita igual ao preço da tela de Vendas:
+preço, promoção, custo, crédito de cliente, vale, salário, conta a pagar,
+frete, valor declarado, valor de cobrança, mensalidade de módulo. Não invente
+outro, e não escreva outra máscara — já existiram quatro cópias dela
+(`rhService`, `freteUi`, `ContasPagarPage` e `utils/moeda`), e o mesmo gesto
+dava resultado diferente conforme a tela.
 
 **Como se comporta:** quem digita só aperta números, e o valor se monta da
 direita para a esquerda, em centavos — `7` vira `0,07`, `79` vira `0,79`,
-`7990` vira `79,90`. Sem precisar digitar a vírgula e sem o cursor pular.
+`7990` vira `79,90`, `799000` vira `7.990,00`. Sem precisar digitar a vírgula,
+sem o cursor pular, e com o separador de milhar aparecendo sozinho.
 
-**Como se faz:** `formatarAoDigitar` de [src/utils/moeda.js](src/utils/moeda.js)
-no `onChange`, e `parseMoney` (ou `parsearMoedaInput`) na hora de gravar.
+**Como se faz** — tudo em [src/utils/moeda.js](src/utils/moeda.js), que é a
+fonte única:
+
+| momento | função |
+|---|---|
+| no `onChange` do campo | `formatarAoDigitar(valor, maxDigitos)` |
+| abrindo um formulário com valor do banco | `valorParaInput(numero, maxDigitos)` |
+| na hora de gravar | `parseMoney(texto)` — ou `parseMoneyOuNulo`, onde vazio precisa ser diferente de zero |
+
+O campo é `inputMode="numeric"` com `placeholder="0,00"`. **Nunca
+`type="number"`**: ele traz a setinha, aceita ponto e não deixa mascarar.
 
 **O input nunca tem estado próprio.** O valor vem do estado do pai e volta
 por `onChange` — nada de `useState` local espelhando o campo. Foi exatamente
@@ -105,9 +119,23 @@ isso que fez a coluna Promoção cobrar `0,79` no lugar de `79,00` de várias
 clientes: o estado local não passava pela formatação, e a tela mostrava um
 valor enquanto o banco guardava outro.
 
-**O limite é 6 dígitos**, ou seja `9999,99`. Coluna de tabela ou campo de
-formulário que mostre preço precisa caber esse valor — abaixo disso o número
-sai cortado justamente quando passa de mil, que é quando o erro custa caro.
+**Valor que vem do banco passa por `valorParaInput` antes de entrar no
+campo.** Número cru (`169`) no campo mascarado é bomba: a tela mostra `169` e
+o primeiro toque na tecla relê tudo como centavos.
+
+**O teto é escolhido pelo campo**, com duas constantes exportadas:
+
+- `DIGITOS_PRECO` (6) = `9.999,99` — preço, promoção e custo de peça. É o
+  padrão da função. Coluna de tabela que mostre preço precisa caber esse valor:
+  abaixo disso o número sai cortado justamente quando passa de mil, que é
+  quando o erro custa caro.
+- `DIGITOS_VALOR` (9) = `9.999.999,99` — todo o resto. Salário, conta a pagar e
+  vale passam de R$ 10 mil sem susto, e limitá-los a `9.999,99` impediria de
+  digitar valor legítimo.
+
+Única exceção no sistema: o campo **Desconto** de Cobranças, que aceita
+`50,00` ou `10%`. Campo que troca de unidade conforme o que se digita não
+comporta máscara de centavos — se nascer outro assim, deixe claro na tela.
 
 ## Banco de dados
 
@@ -136,6 +164,48 @@ sai cortado justamente quando passa de mil, que é quando o erro custa caro.
 ## Registro de alterações
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
+
+### 03/12/2026 (2) — campo de dinheiro igual em todo o sistema
+
+O **Valor** de Créditos de Clientes aceitava texto solto: digitar `169` gravava
+R$ 169,00 ali, mas os mesmos `169` na tela de Vendas viram R$ 1,69. O pedido
+foi alinhar esse campo com o preço de Vendas — e, já que era para alinhar,
+alinhar o sistema inteiro. A regra está na seção **Campo de dinheiro**, que
+substituiu a antiga "Campo de preço".
+
+**Havia quatro cópias da mesma máscara** — `utils/moeda`, `rhService`,
+`freteUi` e uma local em `ContasPagarPage` — e **cinco** de `parseMoney`
+(`vendasService`, `produtosService`, `cobrancasService`, `producaoService`,
+`ComprasPage`). [src/utils/moeda.js](src/utils/moeda.js) virou a fonte única;
+as outras passaram a delegar, mantendo os nomes antigos (`mascaraValor`,
+`parseValor`, `parseMoney`, `parseMoeda`) para não mexer em 30 chamadas.
+
+As duas versões divergiam em duas coisas, e as duas foram conciliadas: o teto
+de 6 dígitos virou o parâmetro `DIGITOS_PRECO` / `DIGITOS_VALOR` (salário e
+conta a pagar passam de R$ 10 mil, e `9.999,99` os quebraria), e o separador
+de milhar, que só o RH tinha, passou a valer para todos. Por isso as colunas
+Preço e Promo foram de 92px para 100px: o pior caso virou `9.999,99`, um
+caractere mais largo — e foi exatamente esse corte o bug de 27/11.
+
+Campos que não seguiam o padrão e agora seguem: Valor do crédito, Valor Total
+da cobrança manual, Valor da Parte 1 da divisão, Preço Unit. de Compras, Valor
+Declarado de Etiquetas, mensalidade em Módulos por Empresa, e os **dois campos
+de preço de Vendas que escapavam** — o do modal de edição e o de Editar
+Vendas, que só filtravam dígito e vírgula. Os cinco primeiros eram
+`type="number"` ou texto cru.
+
+Em Módulos por Empresa o `preco_mensal` continua **número** no estado (a soma
+da mensalidade e o salvamento contam com isso): a máscara entra no caminho de
+ida e o texto do campo sai do próprio número, sem estado espelho.
+
+**Exceção declarada:** o campo Desconto de Cobranças aceita `50,00` ou `10%`.
+Campo que troca de unidade conforme o que se digita não comporta máscara de
+centavos.
+
+`LinhaVenda.jsx` não é importado por ninguém desde que `TabelaRow` assumiu —
+a máscara dele foi corrigida junto, mas o arquivo é candidato a sumir.
+
+Só front. Sem migration.
 
 ### 03/12/2026 — pagar as horas numa linha só, para acerto informal
 

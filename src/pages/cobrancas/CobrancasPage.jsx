@@ -13,6 +13,7 @@ import {
   marcarVendasComoPagas, pecasEmRomaneio,
 } from '../../services/cobrancasService'
 import { getConfig } from '../../services/configService'
+import { formatarAoDigitar, DIGITOS_VALOR } from '../../utils/moeda'
 
 // ── Constantes ─────────────────────────────────────────────────
 // Usa data LOCAL (não UTC) para evitar diferença de timezone
@@ -625,7 +626,7 @@ export default function CobrancasPage() {
   // ── Dividir pagamento ──────────────────────────────────────
   async function executarDivisao() {
     if (!sel || !divValorP1) { setErroDivisao('Informe o valor da Parte 1.'); return }
-    const v1 = parseFloat(String(divValorP1).replace(',', '.'))
+    const v1 = parseMoeda(divValorP1)
     if (isNaN(v1) || v1 <= 0 || v1 >= Number(sel.total)) {
       setErroDivisao('Valor inválido. Deve ser maior que zero e menor que o total.')
       return
@@ -974,7 +975,7 @@ export default function CobrancasPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
                 <div>
                   <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 3 }}>Valor Total *</label>
-                  <input type="number" value={mValor} onChange={e => setMValor(e.target.value)} placeholder="0.00" step="0.01" min="0" style={SI} />
+                  <input value={mValor} onChange={e => setMValor(formatarAoDigitar(e.target.value, DIGITOS_VALOR))} placeholder="0,00" inputMode="numeric" style={SI} />
                 </div>
                 <div>
                   <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 3 }}>Data</label>
@@ -1313,27 +1314,26 @@ export default function CobrancasPage() {
               <div style={{ marginBottom: 10 }}>
                 <label style={{ fontSize: 12, color: 'var(--muted)', display: 'block', marginBottom: 3 }}>Valor da Parte 1 (R$)</label>
                 <input
-                  type="number"
                   value={divValorP1}
-                  onChange={e => { setDivValorP1(e.target.value); setErroDivisao('') }}
+                  onChange={e => { setDivValorP1(formatarAoDigitar(e.target.value, DIGITOS_VALOR)); setErroDivisao('') }}
                   onKeyDown={e => e.key === 'Enter' && executarDivisao()}
-                  placeholder="Ex: 50.00"
-                  step="0.01" min="0.01"
+                  placeholder="0,00"
+                  inputMode="numeric"
                   style={SI}
                   autoFocus
                   disabled={dividindo}
                 />
               </div>
 
-              {divValorP1 && !isNaN(parseFloat(String(divValorP1).replace(',', '.'))) && parseFloat(String(divValorP1).replace(',', '.')) > 0 && parseFloat(String(divValorP1).replace(',', '.')) < Number(sel.total) && (
+              {divValorP1 && !isNaN(parseMoeda(divValorP1)) && parseMoeda(divValorP1) > 0 && parseMoeda(divValorP1) < Number(sel.total) && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14, padding: '8px 10px', background: '#1a1a1a', borderRadius: 6 }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 11, color: '#a78bfa' }}>Parte 1</div>
-                    <div style={{ fontWeight: 700, color: 'var(--text-body)' }}>{formatMoeda(parseFloat(String(divValorP1).replace(',', '.')))}</div>
+                    <div style={{ fontWeight: 700, color: 'var(--text-body)' }}>{formatMoeda(parseMoeda(divValorP1))}</div>
                   </div>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 11, color: '#a78bfa' }}>Parte 2</div>
-                    <div style={{ fontWeight: 700, color: 'var(--text-body)' }}>{formatMoeda(parseFloat((Number(sel.total) - parseFloat(String(divValorP1).replace(',', '.'))).toFixed(2)))}</div>
+                    <div style={{ fontWeight: 700, color: 'var(--text-body)' }}>{formatMoeda(parseFloat((Number(sel.total) - parseMoeda(divValorP1)).toFixed(2)))}</div>
                   </div>
                 </div>
               )}

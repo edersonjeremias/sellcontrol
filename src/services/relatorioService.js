@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { exigirTenant } from '../lib/tenant'
+import { parseMoney } from '../utils/moeda'
 
 const tid = (tenantId) => exigirTenant(tenantId, 'relatorioService')
 
@@ -241,9 +242,8 @@ export async function getCreditosClientes(tenantId, { dataInicio, dataFim } = {}
 }
 
 export async function salvarCredito(tenantId, credito) {
-  // Aceita vírgula como separador decimal (padrão Brasil)
-  const valorStr = String(credito.valor || '0').replace(',', '.')
-  const valor = Number(valorStr) || 0
+  // Campo de dinheiro do sistema: "1.234,56" → 1234.56
+  const valor = parseMoney(credito.valor)
   if (credito.id) {
     const { error } = await supabase.from('creditos')
       .update({ cliente: credito.cliente || '', valor_original: valor, motivo: credito.observacao || 'Crédito da Loja' })

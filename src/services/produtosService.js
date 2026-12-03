@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { siteUrl } from '../lib/siteUrl'
+import { parseMoneyOuNulo } from '../utils/moeda'
 
 // ═══════════════════════════════════════════════════════════════
 // FORMATAÇÃO DE VALORES
@@ -12,11 +13,9 @@ export function formatMoney(valor) {
   return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-export function parseMoney(str) {
-  if (!str) return null
-  const num = parseFloat(String(str).replace(/\./g, '').replace(',', '.'))
-  return isNaN(num) ? null : num
-}
+// Vazio volta null (e não 0): preço em branco é "não informado". A conversão
+// em si é a do sistema inteiro — src/utils/moeda.js.
+export const parseMoney = parseMoneyOuNulo
 
 /**
  * Peso da peça em gramas, como o campo da planilha devolve.

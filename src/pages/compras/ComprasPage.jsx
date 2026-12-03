@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import AppShell from '../../components/ui/AppShell'
 import ModalFornecedor from '../../components/compras/ModalFornecedor'
 import AutocompleteInput from '../../components/ui/AutocompleteInput'
+import { formatarAoDigitar, parseMoney, DIGITOS_VALOR } from '../../utils/moeda'
 
 // ─── HELPERS ────────────────────────────────────────
 function formatMoney(value) {
@@ -15,10 +16,7 @@ function formatMoney(value) {
   return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function parseMoney(value) {
-  if (!value) return 0
-  return parseFloat(value.replace(/\./g, '').replace(',', '.')) || 0
-}
+// Conversão e máscara de dinheiro: as do sistema inteiro (src/utils/moeda.js)
 
 function formatDate(date) {
   if (!date) return ''
@@ -368,8 +366,9 @@ export default function ComprasPage() {
                   <input
                     type="text"
                     value={precoUnitario}
-                    onChange={(e) => setPrecoUnitario(e.target.value)}
+                    onChange={(e) => setPrecoUnitario(formatarAoDigitar(e.target.value, DIGITOS_VALOR))}
                     placeholder="0,00"
+                    inputMode="numeric"
                     onFocus={(e) => e.target.select()}
                   />
                 </div>

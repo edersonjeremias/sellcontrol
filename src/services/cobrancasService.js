@@ -4,6 +4,7 @@ import { COBRANCA_ENVIADA } from '../lib/statusVenda'
 import { siteUrl } from '../lib/siteUrl'
 import { DOMINIO_EMAIL_INTERNO } from '../lib/emailInterno'
 import { exigirTenant } from '../lib/tenant'
+import { parseMoney } from '../utils/moeda'
 
 const tid = (tenantId) => exigirTenant(tenantId, 'cobrancasService')
 
@@ -19,11 +20,8 @@ export function formatMoeda(val) {
   return 'R$ ' + num.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
-export function parseMoeda(str) {
-  if (!str) return 0
-  const s = String(str).replace(/R\$/g, '').replace(/\./g, '').replace(',', '.').trim()
-  return parseFloat(s) || 0
-}
+// Texto do campo → número, igual ao resto do sistema (src/utils/moeda.js).
+export const parseMoeda = parseMoney
 
 // ── Cobrancas ──────────────────────────────────────────────────
 
