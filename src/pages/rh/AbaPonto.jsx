@@ -874,8 +874,7 @@ export default function AbaPonto({ tenantId, showToast, funcionarios, empresa, p
 
           <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
             <input type="checkbox" checked={formCerca.exigir}
-              onChange={e => setFormCerca(p => ({ ...p, exigir: e.target.checked }))}
-              style={{ width:14, height:14 }} />
+              onChange={e => setFormCerca(p => ({ ...p, exigir: e.target.checked }))} />
             Recusar a batida fora da loja
           </label>
           <p style={{ fontSize:11, color:'var(--muted)', margin:0, lineHeight:1.5 }}>

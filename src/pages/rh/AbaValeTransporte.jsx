@@ -478,12 +478,12 @@ export default function AbaValeTransporte({ tenantId, showToast, funcionarios })
                           </div>
                           <div className="rh-dia-checks">
                             <label className="rh-dia-check">
-                              <input type="checkbox" checked={!!d.ida} disabled={folga}
+                              <input type="checkbox" className="check-selecao" checked={!!d.ida} disabled={folga}
                                 onChange={() => toggleTrecho(d, 'ida')} />
                               Ida
                             </label>
                             <label className="rh-dia-check">
-                              <input type="checkbox" checked={!!d.volta} disabled={folga}
+                              <input type="checkbox" className="check-selecao" checked={!!d.volta} disabled={folga}
                                 onChange={() => toggleTrecho(d, 'volta')} />
                               Volta
                             </label>
@@ -526,12 +526,12 @@ export default function AbaValeTransporte({ tenantId, showToast, funcionarios })
                         onChange={e => patchAjuste(i, { data: e.target.value })}
                         style={{ ...S.inpS, minWidth:140 }} />
                       <label className="rh-dia-check">
-                        <input type="checkbox" checked={!d.ida}
+                        <input type="checkbox" className="check-selecao" checked={!d.ida}
                           onChange={e => patchAjuste(i, { ida: !e.target.checked })} />
                         Descontar ida
                       </label>
                       <label className="rh-dia-check">
-                        <input type="checkbox" checked={!d.volta}
+                        <input type="checkbox" className="check-selecao" checked={!d.volta}
                           onChange={e => patchAjuste(i, { volta: !e.target.checked })} />
                         Descontar volta
                       </label>

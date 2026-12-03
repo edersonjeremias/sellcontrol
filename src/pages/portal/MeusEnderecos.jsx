@@ -812,7 +812,7 @@ export default function MeusEnderecos() {
                   type="checkbox"
                   checked={form.padrao}
                   onChange={e => setForm(p => ({ ...p, padrao: e.target.checked }))}
-                  style={{ width: 18, height: 18, cursor: 'pointer' }}
+                  style={{ cursor: 'pointer' }}
                 />
                 <span style={{ color: '#e8eaed', fontSize: 14 }}>
                   ⭐ Marcar como endereço padrão

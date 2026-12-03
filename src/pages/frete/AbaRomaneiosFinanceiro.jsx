@@ -397,7 +397,7 @@ export default function AbaRomaneiosFinanceiro({ tenantId, showToast, profile, i
                 <tr>
                   <th style={{ width: 28 }}>
                     <input
-                      type="checkbox"
+                      type="checkbox" className="check-selecao"
                       checked={todosMarcados}
                       onChange={alternarTodos}
                       title="Selecionar todos"
@@ -420,7 +420,7 @@ export default function AbaRomaneiosFinanceiro({ tenantId, showToast, profile, i
                   <tr key={l.id}>
                     <td>
                       <input
-                        type="checkbox"
+                        type="checkbox" className="check-selecao"
                         checked={selecionados.has(l.id)}
                         onChange={() => alternarSelecao(l.id)}
                       />

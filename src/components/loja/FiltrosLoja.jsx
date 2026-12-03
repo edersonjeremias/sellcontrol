@@ -57,7 +57,7 @@ export default function FiltrosLoja({ facetas, filtros, onAlternar, onLimpar }) 
                 </button>
               ) : (
                 <label key={valor} className={`loja-filtro-opcao ${marcado ? 'ativo' : ''}`}>
-                  <input type="checkbox" checked={marcado} onChange={() => onAlternar(campo, valor)} />
+                  <input type="checkbox" className="check-selecao" checked={marcado} onChange={() => onAlternar(campo, valor)} />
                   <span>{campo === 'genero' ? rotuloGenero(valor) : valor}</span>
                 </label>
               )

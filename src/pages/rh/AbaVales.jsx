@@ -428,8 +428,7 @@ export default function AbaVales({ tenantId, showToast, funcionarios, empresa })
           )}
         </div>
         <label style={{ display:'flex', alignItems:'center', gap:4, fontSize:12, fontWeight:700, color:'var(--green)', cursor:'pointer', whiteSpace:'nowrap' }}>
-          <input type="checkbox" checked={qa.pago} onChange={e => setQa(p => ({ ...p, pago: e.target.checked }))}
-            style={{ width:13, height:13 }} /> Pago
+          <input type="checkbox" className="switch-sm" checked={qa.pago} onChange={e => setQa(p => ({ ...p, pago: e.target.checked }))} /> Pago
         </label>
         <button onClick={salvarQA} disabled={salvando} style={{ ...S.ok, padding:'5px 12px' }}>
           {salvando ? '…' : 'Inserir'}
@@ -723,7 +722,7 @@ export default function AbaVales({ tenantId, showToast, funcionarios, empresa })
                       background: marcado ? 'rgba(138,180,248,0.1)' : 'var(--card-bg)',
                       border:'1px solid var(--border-light)', borderRadius:6, cursor:'pointer',
                     }}>
-                      <input type="checkbox" checked={marcado}
+                      <input type="checkbox" className="check-selecao" checked={marcado}
                         onChange={() => alternarSelTrazer(l.id)} style={{ width:14, height:14 }} />
                       <span style={{ flex:1, minWidth:0 }}>
                         <span style={{ fontSize:13, color:'var(--text-header)' }}>

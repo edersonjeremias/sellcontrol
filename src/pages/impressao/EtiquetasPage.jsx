@@ -398,7 +398,7 @@ export default function EtiquetasPage() {
             <div key={f.id} className="eti-field-card">
               <div className="eti-field-header">
                 <label className="eti-field-toggle">
-                  <input type="checkbox" checked={f.show}
+                  <input type="checkbox" className="switch-sm" checked={f.show}
                     onChange={e => updateField(i, 'show', e.target.checked)} />
                   <span>{f.label}</span>
                 </label>
@@ -538,7 +538,7 @@ export default function EtiquetasPage() {
                 <thead>
                   <tr>
                     <th style={{ width: 36 }}>
-                      <input type="checkbox" checked={allChecked} onChange={toggleAll} />
+                      <input type="checkbox" className="check-selecao" checked={allChecked} onChange={toggleAll} />
                     </th>
                     <th style={{ width: 64 }}>QTD</th>
                     <th>DESCRIÇÃO</th>
@@ -550,7 +550,7 @@ export default function EtiquetasPage() {
                   {rowsFiltrados.map(r => (
                     <tr key={r.uid} className={selected[r.uid] ? '' : 'eti-row-off'}>
                       <td>
-                        <input type="checkbox" checked={!!selected[r.uid]}
+                        <input type="checkbox" className="check-selecao" checked={!!selected[r.uid]}
                           onChange={e => setSelected(prev => ({ ...prev, [r.uid]: e.target.checked }))} />
                       </td>
                       <td style={{ textAlign: 'center', fontWeight: r.quantidade === 0 ? 400 : 700, color: r.quantidade === 0 ? '#888' : '#e8eaed' }}>

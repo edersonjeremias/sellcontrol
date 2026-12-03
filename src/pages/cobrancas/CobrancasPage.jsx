@@ -1079,7 +1079,7 @@ export default function CobrancasPage() {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <input
-                            type="checkbox"
+                            type="checkbox" className="check-selecao"
                             checked={impSelecionados.includes(i)}
                             onChange={() => {}} // onChange tratado no onClick do div
                             style={{ cursor: 'pointer', accentColor: 'var(--green)' }}
@@ -1132,7 +1132,7 @@ export default function CobrancasPage() {
                 <input type="text" value={dValor} onChange={e => setDValor(e.target.value)} placeholder="Ex: 50.00 ou 10%" style={SI} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-                <input type="checkbox" id="abater" checked={dAbater} onChange={e => setDAbater(e.target.checked)} style={{ width: 15, height: 15, cursor: 'pointer', accentColor: 'var(--green)' }} />
+                <input type="checkbox" id="abater" checked={dAbater} onChange={e => setDAbater(e.target.checked)} style={{ cursor: 'pointer' }} />
                 <label htmlFor="abater" style={{ fontSize: 13, color: dAbater ? 'var(--green)' : 'var(--text-body)', cursor: 'pointer', fontWeight: dAbater ? 600 : 400 }}>
                   Abater do saldo de crédito{saldoCli.saldo > 0 ? ` (disponível: ${formatMoeda(saldoCli.saldo)})` : ''}
                 </label>
@@ -1211,13 +1211,7 @@ export default function CobrancasPage() {
                     id="ativarMsg"
                     checked={ativaTemporaria}
                     onChange={e => setAtivaTemporaria(e.target.checked)}
-                    style={{
-                      width: 18,
-                      height: 18,
-                      cursor: 'pointer',
-                      accentColor: 'var(--green)',
-                      flexShrink: 0
-                    }}
+                    style={{ cursor: 'pointer' }}
                   />
                   <label
                     htmlFor="ativarMsg"

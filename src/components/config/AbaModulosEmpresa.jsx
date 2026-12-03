@@ -198,10 +198,7 @@ export default function AbaModulosEmpresa({ showToast }) {
                       disabled={m.essencial}
                       onChange={() => alterar(m.slug, { ativo: !m.ativo })}
                       title={m.essencial ? 'Vai junto com a assinatura' : ''}
-                      style={{
-                        accentColor: 'var(--blue)', width: 16, height: 16,
-                        cursor: m.essencial ? 'not-allowed' : 'pointer', flexShrink: 0,
-                      }}
+                      style={{ cursor: m.essencial ? 'not-allowed' : 'pointer' }}
                     />
 
                     <div style={{ flex: 1, minWidth: 0 }}>

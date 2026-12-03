@@ -128,12 +128,7 @@ export default function AbaTransportadoras({ tenantId, showToast }) {
               type="checkbox"
               checked={habilitadas.includes(transp.id)}
               onChange={() => toggleTransportadora(transp.id)}
-              style={{
-                width: 18,
-                height: 18,
-                cursor: 'pointer',
-                accentColor: 'var(--blue)'
-              }}
+              style={{ cursor: 'pointer' }}
             />
             <span style={{
               color: habilitadas.includes(transp.id) ? '#e8eaed' : 'var(--muted)',

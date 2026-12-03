@@ -488,13 +488,13 @@
   border-color: var(--p-blue);
   background: rgba(138,180,248,.08);
 }
-.portal-radio-option input[type="radio"],
-.portal-radio-option input[type="checkbox"] {
+.portal-radio-option input[type="radio"] {
   accent-color: var(--p-blue);
   width: 16px;
   height: 16px;
   flex-shrink: 0;
 }
+/* O checkbox aqui é a chave liga/desliga padrão (index.css): tamanho é dela. */
 
 /* ── Informativo de encerramento ── */
 .portal-informativo {

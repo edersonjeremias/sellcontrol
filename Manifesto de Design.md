@@ -44,6 +44,37 @@ Utilizadas nas bordas esquerdas dos cards e nos badges/ícones:
 * **Focus State:** Remove o `box-shadow` padrão do Bootstrap. Background muda para `#252525` e Borda muda para `#0dcaf0`.
 * **Autocomplete do Navegador:** Forçar reset de fundo para manter o tema escuro: `input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #2b2b2b inset !important; -webkit-text-fill-color: white !important; }`
 
+### 5.1.1. Chave liga/desliga (o padrão para qualquer opção)
+
+**Toda opção que se liga e desliga é a chave no formato do iOS** — pílula com
+a bolinha branca correndo de um lado ao outro. Cinza desligada
+(`--border-light`), verde ligada (`--green`). Vale para configuração,
+preferência, coluna visível, permissão, módulo contratado, "pago", "ativo".
+Não existe quadradinho de marcar para isso no sistema.
+
+* **Medidas:** trilho `44x26px`, raio `13px`, bolinha branca `22px` com 2px de
+  folga de cada lado. A versão `switch-sm` (`34x20px`, bolinha `16px`) é para
+  linha densa — barra rápida, cabeçalho de campo, linha de tabela.
+* **Como se faz:** nada. A regra do `index.css` pega
+  `input[type="checkbox"]` direto, então tela nova nasce certa sem importar
+  nada. Em código novo, o componente
+  [Switch](src/components/ui/Switch.jsx) já traz rótulo, descrição e a área de
+  clique inteira.
+* **Nunca ponha `width`/`height`/`accentColor` no checkbox.** A chave tem
+  tamanho próprio, e estilo inline esmaga ela — foi o que tive que limpar em
+  14 telas ao criar o padrão.
+* **Lista de opções** (colunas visíveis, mostrar na lista): container com
+  `className="lista-opcoes"`. Cada opção é um `<label>` com o `<input>`
+  **antes** do texto — é isso que faz a linha inteira alternar no clique; o
+  `row-reverse` do CSS é quem joga a chave para a direita, como nos Ajustes do
+  iPhone.
+
+**A única exceção é marcar itens numa lista** — escolher clientes, linhas de
+romaneio, etiquetas para imprimir, dias de vale-transporte. Isso é seleção,
+não configuração: leva `className="check-selecao"` e continua caixa de marcar
+quadrada. Chave quer dizer "este ajuste está ligado"; caixa quer dizer "este
+item está escolhido". Trocar os dois faz o usuário ler a tela errado.
+
 ### 5.2. Botões (Buttons)
 * **Rótulo sem emoji.** O texto do botão é só texto: "Salvar", "Cartão", "Pagar com PIX". Nada de `💾 Salvar` ou `⚡ Pagar`. O sistema é uma ferramenta de trabalho e o emoji no rótulo tira a seriedade, além de renderizar diferente em cada aparelho. Quando precisar de apoio visual, use ícone FontAwesome — que é vetorial, herda a cor do tema e é consistente.
 * Devem ter **exatamente a mesma altura** dos Inputs para formar grupos (Input Groups) visualmente perfeitos.

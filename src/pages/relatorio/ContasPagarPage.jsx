@@ -508,8 +508,7 @@ export default function ContasPagarPage() {
         <input type="date" value={qa.data_vencimento} onChange={e => setQa(p=>({...p,data_vencimento:e.target.value}))}
           style={{ ...S.inpS, minWidth:110 }} />
         <label style={{ display:'flex', alignItems:'center', gap:4, fontSize:12, fontWeight:700, color:'var(--green)', cursor:'pointer', whiteSpace:'nowrap' }}>
-          <input type="checkbox" checked={qa.pago} onChange={e => setQa(p=>({...p,pago:e.target.checked}))}
-            style={{ width:13, height:13 }} /> Pago
+          <input type="checkbox" className="switch-sm" checked={qa.pago} onChange={e => setQa(p=>({...p,pago:e.target.checked}))} /> Pago
         </label>
         <FreqRadios name="qa_freq" value={qaFreq}
           onChange={f => { setQaFreq(f); setQaParcelas(PARCELAS_PADRAO[f]) }}

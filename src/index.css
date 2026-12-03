@@ -36,6 +36,125 @@ input[type="radio"]:focus {
   box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.25) !important;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   CHAVE LIGA/DESLIGA — o padrão do sistema, no formato do iOS
+   ══════════════════════════════════════════════════════════════════════════
+   Toda opção de ligar e desligar é esta chave. Vale para o checkbox que já
+   existe em qualquer tela: a regra pega `input[type="checkbox"]` direto, para
+   que tela nova nasça certa sem ninguém lembrar de importar nada.
+
+   A exceção é marcar itens numa lista (escolher clientes, linhas de romaneio,
+   etiquetas para imprimir). Isso é seleção, não configuração — esses levam
+   `className="check-selecao"` e continuam quadradinhos.
+
+   O componente <Switch> (src/components/ui/Switch.jsx) é o caminho em código
+   novo: ele já traz rótulo, descrição e a área de clique inteira.
+   ────────────────────────────────────────────────────────────────────────── */
+input[type="checkbox"]:not(.check-selecao) {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 auto;          /* em linha flex, a chave não pode ser espremida */
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 13px;
+  background: var(--border-light);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.2s ease;
+}
+
+input[type="checkbox"]:not(.check-selecao)::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease;
+}
+
+input[type="checkbox"]:not(.check-selecao):checked {
+  background: var(--green);
+}
+
+input[type="checkbox"]:not(.check-selecao):checked::after {
+  transform: translateX(18px);
+}
+
+input[type="checkbox"]:not(.check-selecao):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* O anel de foco acima é para o teclado. No clique de mouse ele aparecia a
+   cada toque na chave, o que vira sujeira na tela. */
+input[type="checkbox"]:not(.check-selecao):focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Chave menor, para barra de filtro e linha de tabela, onde 26px de altura
+   empurra o resto da linha. */
+input[type="checkbox"].switch-sm:not(.check-selecao) {
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+}
+input[type="checkbox"].switch-sm:not(.check-selecao)::after {
+  width: 16px;
+  height: 16px;
+}
+input[type="checkbox"].switch-sm:not(.check-selecao):checked::after {
+  transform: translateX(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"]:not(.check-selecao),
+  input[type="checkbox"]:not(.check-selecao)::after {
+    transition: none;
+  }
+}
+
+/* Seleção de itens em lista: continua caixa de marcar. */
+input[type="checkbox"].check-selecao {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+
+/* ── Lista de opções, no formato dos Ajustes do iPhone ────────────────────
+   Texto à esquerda, chave à direita, linha inteira clicável, risco fino
+   separando. Ponha `lista-opcoes` no container; cada opção é um <label> com
+   o <input> dentro.
+
+   O html continua com o <input> ANTES do texto — é isso que faz o <label>
+   envolver os dois e a linha toda alternar no clique. O `row-reverse` só
+   troca de lado na tela. */
+.lista-opcoes > label {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--text-body);
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.lista-opcoes > label:last-child {
+  border-bottom: none;
+}
+
 .login-screen {
   display: flex;
   min-height: 100vh;

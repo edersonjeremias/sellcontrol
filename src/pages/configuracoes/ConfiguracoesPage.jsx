@@ -257,7 +257,7 @@ function AbaConfiguracoes({ tenantId, showToast }) {
             type="checkbox"
             checked={form.sacolinha_encerrar_auto}
             onChange={e => setForm(p => ({ ...p, sacolinha_encerrar_auto: e.target.checked }))}
-            style={{ width: 20, height: 20, cursor: 'pointer', accentColor: 'var(--blue)' }}
+            style={{ cursor: 'pointer' }}
           />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, color: 'var(--text-body)', fontWeight: 600, marginBottom: 2 }}>
@@ -366,10 +366,7 @@ function AbaConfiguracoes({ tenantId, showToast }) {
               type="checkbox"
               checked={form.codigo_automatico}
               onChange={e => setForm(p => ({ ...p, codigo_automatico: e.target.checked }))}
-              style={{
-                width: 20, height: 20, cursor: 'pointer',
-                accentColor: 'var(--blue)'
-              }}
+              style={{ cursor: 'pointer' }}
             />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, color: 'var(--text-body)', fontWeight: 600, marginBottom: 2 }}>
@@ -452,10 +449,7 @@ function AbaConfiguracoes({ tenantId, showToast }) {
               type="checkbox"
               checked={form.produtos_codigo_automatico}
               onChange={e => setForm(p => ({ ...p, produtos_codigo_automatico: e.target.checked }))}
-              style={{
-                width: 20, height: 20, cursor: 'pointer',
-                accentColor: 'var(--blue)'
-              }}
+              style={{ cursor: 'pointer' }}
             />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, color: 'var(--text-body)', fontWeight: 600, marginBottom: 2 }}>
@@ -505,10 +499,7 @@ function AbaConfiguracoes({ tenantId, showToast }) {
                   type="checkbox"
                   checked={form.produtos_permitir_duplicado}
                   onChange={e => setForm(p => ({ ...p, produtos_permitir_duplicado: e.target.checked }))}
-                  style={{
-                    width: 20, height: 20, cursor: 'pointer',
-                    accentColor: 'var(--yellow)'
-                  }}
+                  style={{ cursor: 'pointer' }}
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, color: 'var(--text-body)', fontWeight: 600, marginBottom: 2 }}>
@@ -1049,7 +1040,7 @@ function AbaUsuarios({ tenantId, profileAtual, showToast }) {
                           <input type="checkbox"
                             checked={userPageIds.includes(p.id)}
                             onChange={() => togglePagina(p.id)}
-                            style={{ accentColor: 'var(--blue)', width: 15, height: 15, cursor: 'pointer' }} />
+                            style={{ cursor: 'pointer' }} />
                           <span style={{ fontSize: 13, color: 'var(--text-body)' }}>{p.label}</span>
                         </label>
                       ))}

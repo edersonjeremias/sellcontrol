@@ -873,7 +873,7 @@ function AbaImportarBling({ showToast }) {
           checked={soComWhatsapp}
           onChange={e => setSoComWhatsapp(e.target.checked)}
           disabled={importing}
-          style={{ accentColor: 'var(--blue)', width: 16, height: 16, cursor: 'pointer', marginTop: 1 }}
+          style={{ cursor: 'pointer', marginTop: 1 }}
         />
         <span>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-body)' }}>
@@ -2133,7 +2133,7 @@ function AbaUsuarios({ showToast }) {
                             type="checkbox"
                             checked={userPageIds.includes(p.id)}
                             onChange={() => togglePage(p.id)}
-                            style={{ accentColor: 'var(--blue)', width: 16, height: 16, cursor: 'pointer' }}
+                            style={{ cursor: 'pointer' }}
                           />
                           <span style={{ fontSize: 13, color: 'var(--text-body)', flex: 1 }}>{p.label}</span>
                           <span style={{ fontSize: 11, color: 'var(--muted)' }}>{p.category}</span>

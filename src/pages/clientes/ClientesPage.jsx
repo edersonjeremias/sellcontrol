@@ -1241,7 +1241,7 @@ function AbaBuscaAvancada({ clientes, tenantId, selecionarCliente, setAba }) {
                 <tr>
                   <th style={{ padding: '6px 8px', textAlign: 'center', borderBottom: '1px solid var(--border-light)', width: '40px' }}>
                     <input
-                      type="checkbox"
+                      type="checkbox" className="check-selecao"
                       checked={selecionados.size === resultadosOrdenados.length && resultadosOrdenados.length > 0}
                       onChange={toggleTodos}
                       style={{ cursor: 'pointer', width: 16, height: 16, accentColor: 'var(--blue)' }}
@@ -1314,7 +1314,7 @@ function AbaBuscaAvancada({ clientes, tenantId, selecionarCliente, setAba }) {
                       }}
                       style={{ padding: '6px 8px', textAlign: 'center' }}>
                       <input
-                        type="checkbox"
+                        type="checkbox" className="check-selecao"
                         checked={selecionados.has(c.instagram)}
                         onChange={() => {}}
                         style={{ cursor: 'pointer', width: 16, height: 16, accentColor: 'var(--blue)' }}

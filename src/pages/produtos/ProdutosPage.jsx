@@ -1029,7 +1029,7 @@ export default function ProdutosPage() {
         {/* Modal de Configurações */}
         {showSettings && (
           <div className="modal-overlay" onClick={() => setShowSettings(false)}>
-            <div className="modal-config" onClick={e => e.stopPropagation()}>
+            <div className="modal-config lista-opcoes" onClick={e => e.stopPropagation()}>
               <h3>Mostrar na lista</h3>
               <label>
                 <input

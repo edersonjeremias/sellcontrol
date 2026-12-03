@@ -295,12 +295,11 @@ function ColunasModal({ cols, onChange, onClose }) {
           <span>⚙ Colunas Opcionais</span>
           <button type="button" className="prod-modal-close" onClick={onClose}>✕</button>
         </div>
-        <div className="prod-modal-body">
+        <div className="prod-modal-body lista-opcoes">
           {COLUNAS_OPCIONAIS.map(({ key, label }) => (
-            <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.07)', cursor: 'pointer', color: '#f0f0f1', fontSize: 13 }}>
+            <label key={key}>
               <input type="checkbox" checked={!!cols[key]}
-                onChange={(e) => onChange({ ...cols, [key]: e.target.checked })}
-                style={{ width: 16, height: 16, accentColor: '#00bcd4', cursor: 'pointer' }} />
+                onChange={(e) => onChange({ ...cols, [key]: e.target.checked })} />
               {label}
             </label>
           ))}

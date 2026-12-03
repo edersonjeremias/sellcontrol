@@ -367,8 +367,7 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
 
               <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
                 <input type="checkbox" checked={form.horario_flexivel}
-                  onChange={e => setForm(p => ({ ...p, horario_flexivel: e.target.checked }))}
-                  style={{ width:14, height:14 }} />
+                  onChange={e => setForm(p => ({ ...p, horario_flexivel: e.target.checked }))} />
                 Horário flexível
                 <span style={{ fontWeight:400, fontSize:11, color:'var(--muted)' }}>
                   — entra a hora que precisar; cobra as {fmtHoras(jornadaDoForm.horas)} do dia e o almoço, mas não aponta atraso
@@ -414,15 +413,13 @@ export default function AbaFuncionarios({ tenantId, showToast, funcionarios, rec
 
             <label style={{ gridColumn:'span 2', display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
               <input type="checkbox" checked={form.ativo}
-                onChange={e => setForm(p => ({ ...p, ativo: e.target.checked }))}
-                style={{ width:14, height:14 }} />
+                onChange={e => setForm(p => ({ ...p, ativo: e.target.checked }))} />
               Funcionário ativo
             </label>
 
             <label style={{ gridColumn:'span 2', display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
               <input type="checkbox" checked={form.bate_ponto}
-                onChange={e => setForm(p => ({ ...p, bate_ponto: e.target.checked }))}
-                style={{ width:14, height:14 }} />
+                onChange={e => setForm(p => ({ ...p, bate_ponto: e.target.checked }))} />
               Bate ponto
               <span style={{ fontWeight:400, fontSize:11, color:'var(--muted)' }}>
                 — desmarcado, não aparece no quiosque nem tem espelho apurado

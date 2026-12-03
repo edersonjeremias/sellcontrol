@@ -474,25 +474,14 @@
   font-weight: 600;
 }
 
+/* O formato da linha vem de `.lista-opcoes`, em index.css, que é o padrão
+   do sistema: texto à esquerda, chave à direita. */
 .modal-config label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  color: #ccc;
-  font-size: 14px;
-  cursor: pointer;
   transition: color 0.2s;
 }
 
 .modal-config label:hover {
   color: #fff;
-}
-
-.modal-config input[type="checkbox"] {
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
 }
 
 /* ═══════════════════════════════════════════════════════════════

@@ -420,14 +420,12 @@ export default function AbaOcorrencias({ tenantId, showToast, funcionarios }) {
           </Campo>
           <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
             <input type="checkbox" checked={form.justificada}
-              onChange={e => setForm(p => ({ ...p, justificada: e.target.checked }))}
-              style={{ width:14, height:14 }} />
+              onChange={e => setForm(p => ({ ...p, justificada: e.target.checked }))} />
             Ocorrência justificada
           </label>
           <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--text-body)', cursor:'pointer' }}>
             <input type="checkbox" checked={form.descontar}
-              onChange={e => setForm(p => ({ ...p, descontar: e.target.checked }))}
-              style={{ width:14, height:14 }} />
+              onChange={e => setForm(p => ({ ...p, descontar: e.target.checked }))} />
             Descontar do vale transporte
           </label>
         </Modal>

@@ -2923,7 +2923,7 @@ export default function VendasPage() {
       {showSettings && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.55)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center' }}
           onClick={() => setShowSettings(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ background:'#1a2232', border:'1px solid rgba(255,255,255,.12)', borderRadius:12, padding:'24px 28px', width:320, boxShadow:'0 12px 40px rgba(0,0,0,.6)' }}>
+          <div className="lista-opcoes" onClick={e => e.stopPropagation()} style={{ background:'#1a2232', border:'1px solid rgba(255,255,255,.12)', borderRadius:12, padding:'24px 28px', width:320, boxShadow:'0 12px 40px rgba(0,0,0,.6)' }}>
             <div style={{ fontSize:16, fontWeight:800, color:'#e6edf3', marginBottom:18 }}>⚙ Colunas Opcionais</div>
             {[
               { key:'custo',    label:'Coluna Custo' },
@@ -2932,10 +2932,9 @@ export default function VendasPage() {
               { key:'genero',   label:'Coluna Masc. / Fem. / Unissex' },
               { key:'descricao', label:'Coluna Descrição' },
             ].map(({ key, label }) => (
-              <label key={key} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:'1px solid rgba(255,255,255,.07)', cursor:'pointer', color:'#c9d1d9', fontSize:14 }}>
+              <label key={key}>
                 <input type="checkbox" checked={!!colsConfig[key]}
-                  onChange={e => setColsConfig(p => ({ ...p, [key]: e.target.checked }))}
-                  style={{ width:16, height:16, accentColor:'#60a5fa', cursor:'pointer' }} />
+                  onChange={e => setColsConfig(p => ({ ...p, [key]: e.target.checked }))} />
                 {label}
               </label>
             ))}

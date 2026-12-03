@@ -137,6 +137,37 @@ o primeiro toque na tecla relê tudo como centavos.
 `50,00` ou `10%`. Campo que troca de unidade conforme o que se digita não
 comporta máscara de centavos — se nascer outro assim, deixe claro na tela.
 
+## Opção liga/desliga — a chave do iOS, em todo o sistema
+
+**Toda opção que se liga e desliga é a chave no formato do iPhone**: pílula
+cinza quando desligada, verde quando ligada, bolinha branca correndo de um
+lado ao outro. Configuração, preferência, coluna visível, permissão, módulo
+contratado, "pago", "ativo" — todas. Não existe quadradinho de marcar para
+isso.
+
+**Você não precisa fazer nada para seguir:** a regra em
+[src/index.css](src/index.css) pega `input[type="checkbox"]` direto, então
+tela nova nasce certa. Em código novo use
+[`<Switch>`](src/components/ui/Switch.jsx), que já traz rótulo, descrição e a
+linha toda clicável.
+
+**Nunca ponha `width`, `height` ou `accentColor` no checkbox** — estilo inline
+esmaga a chave. Em linha densa (barra rápida, cabeçalho de campo) use
+`className="switch-sm"`.
+
+**Lista de opções** (Colunas Visíveis, Mostrar na lista): container com
+`className="lista-opcoes"`, cada opção um `<label>` com o `<input>` **antes**
+do texto — é isso que faz a linha inteira alternar no clique, e o CSS joga a
+chave para a direita.
+
+**Exceção: marcar itens numa lista.** Escolher clientes, linhas de romaneio,
+etiquetas para imprimir, dias de vale-transporte — isso é seleção, não
+configuração, e leva `className="check-selecao"`, continuando quadrado. Chave
+diz "este ajuste está ligado"; caixa diz "este item está escolhido".
+
+Detalhes de medida em
+[Manifesto de Design.md](Manifesto%20de%20Design.md), seção 5.1.1.
+
 ## Banco de dados
 
 - Mudança de schema vai em `supabase/migrations/<AAAAMMDD>_<assunto>.sql`,
@@ -164,6 +195,39 @@ comporta máscara de centavos — se nascer outro assim, deixe claro na tela.
 ## Registro de alterações
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
+
+### 03/12/2026 (3) — opção liga/desliga virou a chave do iOS
+
+As opções do sistema eram quadradinhos de marcar do navegador, cada tela com
+um tamanho (13, 14, 15, 16, 18 ou 20px) e uma cor de `accentColor` diferente.
+Viraram uma chave só, no formato dos Ajustes do iPhone: cinza desligada, verde
+ligada, bolinha branca correndo. A regra está na seção **Opção liga/desliga**
+e, com medidas, no Manifesto de Design (5.1.1).
+
+**A regra pega `input[type="checkbox"]` direto, em [index.css](src/index.css)**
+— de propósito. Um componente que precisa ser importado é um componente que a
+próxima tela esquece; assim ela nasce certa sem ninguém lembrar. O
+[`<Switch>`](src/components/ui/Switch.jsx) existe para código novo e só
+acrescenta o que se repetia à mão: rótulo, descrição e a linha toda clicável.
+
+Para a chave caber, tive que **tirar `width`/`height`/`accentColor` inline de
+14 telas** e de 4 arquivos de CSS (`produtos.css`, `avisos.css`, `portal.css`,
+e a largura das colunas de Produtos): estilo inline esmagava a pílula num
+quadrado de 14px. Daí a regra escrita de não dimensionar checkbox.
+
+**Nem tudo virou chave.** Marcar itens numa lista — clientes, linhas de
+romaneio, etiquetas para imprimir, assuntos, filtros da loja, dias de
+vale-transporte — continua caixa quadrada, com `className="check-selecao"`
+(14 pontos). Chave diz "este ajuste está ligado"; caixa diz "este item está
+escolhido", e trocar os dois faz ler a tela errado. Se você preferir chave
+também ali, é mudar a classe.
+
+A lista de opções ganhou o formato do print: texto à esquerda, chave à
+direita, risco fino separando (`className="lista-opcoes"`). Aplicada nos três
+modais de coluna que existiam com três estilos diferentes — Produtos, Vendas e
+Produção.
+
+Só front e CSS. Sem migration.
 
 ### 03/12/2026 (2) — campo de dinheiro igual em todo o sistema
 

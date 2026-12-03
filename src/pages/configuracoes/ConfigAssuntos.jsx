@@ -152,7 +152,7 @@ export default function ConfigAssuntos() {
                         cursor: 'pointer'
                       }}>
                         <input
-                          type="checkbox"
+                          type="checkbox" className="check-selecao"
                           checked={assuntosSelecionados.includes(assunto.value)}
                           onChange={() => toggleAssunto(assunto.value)}
                           style={{ cursor: 'pointer' }}
