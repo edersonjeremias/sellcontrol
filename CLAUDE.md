@@ -196,6 +196,40 @@ Detalhes de medida em
 
 Mais recente em cima. Página nova também entra no catálogo (Regra nº 1).
 
+### 05/12/2026 — o importador diz onde estão as vendas a cobrar
+
+Duas peças enviadas pelo aviãozinho não apareciam em Importar Vendas. Não era
+bug: as vendas estavam com **data da live 05/11** (o campo DATA da tela de
+Vendas tinha ficado no mês anterior) e a busca era feita em 05/12. Rodando a
+mesma consulta nas duas datas, 05/11 trazia as duas peças.
+
+O que custou o diagnóstico foi a tela: **"Nenhuma venda nova encontrada" não
+diz se o errado é a data, a live ou o status.** São três filtros e uma frase
+só. Agora, quando a busca volta vazia, o modal lista em que datas existe venda
+a cobrar — com a live, a contagem de peças e clientes, e um botão que já
+preenche a data.
+
+Quatro decisões:
+
+- **As datas candidatas são ordenadas por `created_at`, não por `data_live`.**
+  Por data da live, quem lança uma live de semanas atrás — ou erra a data, que
+  é justamente o caso — fica atrás de todas as mais novas e nunca entra nas
+  candidatas varridas. Por data de lançamento, o que se acabou de digitar vem
+  primeiro.
+- **A dica ignora o filtro de live.** Escolher a live errada é tão comum quanto
+  errar a data, e a dica mostra qual live é cada data.
+- **Reusa `buscarVendasParaCobranca` em vez de recontar por fora.** Uma
+  segunda contagem divergiria do que o Buscar realmente traz no dia em que o
+  filtro mudasse, e a tela passaria a prometer venda que não aparece.
+- **Teto de 12 datas varridas e 3 mostradas**, porque roda em cima de um
+  clique: cada data custa as três consultas do importador.
+
+Conferido nos dois sentidos, sem alterar dado nenhum: com tudo cobrado a dica
+fica vazia; escondendo uma cobrança existente, ela aponta a data certa com a
+cliente e a live.
+
+Só front. Sem migration.
+
 ### 03/12/2026 (7) — a nota do cliente ao lado do @ na digitação da live
 
 Quem digita a live decidia no escuro: o bloqueio por cobrança pendente, que já

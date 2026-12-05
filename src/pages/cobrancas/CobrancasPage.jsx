@@ -8,7 +8,7 @@ import {
   getCobrancas, criarCobranca, atualizarCobranca, excluirCobranca,
   getLivesParaCobranca, getClientesParaCobranca,
   getSaldoCliente, abaterCredito, getMapaCreditosClientes,
-  buscarVendasParaCobranca, gerarPreferenciaMp,
+  buscarVendasParaCobranca, datasComVendasNaoCobradas, gerarPreferenciaMp,
   sincronizarCobrancaComVendas, dividirPagamento,
   marcarVendasComoPagas, pecasEmRomaneio,
 } from '../../services/cobrancasService'
@@ -164,6 +164,7 @@ export default function CobrancasPage() {
   const [impData,        setImpData]        = useState(HOJE)
   const [impLive,        setImpLive]        = useState('')
   const [impResultado,   setImpResultado]   = useState([])
+  const [impDica,        setImpDica]        = useState([])
   const [impSelecionados, setImpSelecionados] = useState([]) // índices dos clientes selecionados
   const [importando,     setImportando]     = useState(false)
   const [gerando,        setGerando]        = useState(false)
@@ -577,11 +578,17 @@ export default function CobrancasPage() {
     if (!impData) { showToast('Selecione a data', 'error'); return }
     if (!impLive?.trim()) { showToast('Selecione a live', 'error'); return }
     setImportando(true)
+    setImpDica([])
     try {
       const res = await buscarVendasParaCobranca(tenantId, impData, impLive || null)
       setImpResultado(res)
       setImpSelecionados(res.map((_, i) => i)) // Seleciona todos por padrão
-      if (!res.length) showToast('Nenhuma venda nova encontrada', 'info')
+      if (!res.length) {
+        showToast('Nenhuma venda nova encontrada', 'info')
+        // Errar a data da live é o engano comum, e "não encontrada" não dizia
+        // se o errado era a data, a live ou o status. Procura onde elas estão.
+        setImpDica(await datasComVendasNaoCobradas(tenantId))
+      }
     } catch (e) { showToast('Erro: ' + e.message, 'error') }
     finally { setImportando(false) }
   }
@@ -1006,7 +1013,7 @@ export default function CobrancasPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, marginBottom: 12, alignItems: 'flex-end' }}>
                 <div>
                   <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 2 }}>Data</label>
-                  <input type="date" value={impData} onChange={e => setImpData(e.target.value)} style={SI} />
+                  <input type="date" value={impData} onChange={e => { setImpData(e.target.value); setImpDica([]) }} style={SI} />
                 </div>
                 <div>
                   <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 2 }}>Live *</label>
@@ -1019,6 +1026,43 @@ export default function CobrancasPage() {
                   {importando ? '…' : 'Buscar'}
                 </button>
               </div>
+
+              {impResultado.length === 0 && impDica.length > 0 && (
+                <div style={{
+                  marginBottom: 12,
+                  padding: '10px 12px',
+                  background: 'rgba(251,188,4,0.1)',
+                  border: '1px solid rgba(251,188,4,0.3)',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  color: 'var(--text-body)',
+                }}>
+                  <div style={{ color: '#fbbc04', fontWeight: 600, marginBottom: 6 }}>
+                    Nada em {fmtData(impData)}, mas há venda a cobrar em:
+                  </div>
+                  {impDica.map(d => (
+                    <div key={d.data} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '3px 0' }}>
+                      <span>
+                        <b>{fmtData(d.data)}</b>
+                        {d.lives.length > 0 && <span style={{ color: 'var(--muted)' }}> · live {d.lives.join(', ')}</span>}
+                        <span style={{ color: 'var(--muted)' }}> · {d.pecas} peça(s), {d.clientes} cliente(s)</span>
+                      </span>
+                      <button
+                        className="btn-acao btn-ghost"
+                        style={{ minHeight: 26, padding: '0 10px', fontSize: 12, flex: 'none', width: 'auto', whiteSpace: 'nowrap' }}
+                        onClick={() => {
+                          setImpData(d.data)
+                          // Uma live só: já aplica. Várias, a escolha é da pessoa.
+                          if (d.lives.length === 1) setImpLive(d.lives[0])
+                          setImpDica([])
+                        }}
+                      >
+                        Usar esta data
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {impResultado.length > 0 ? (
                 <>

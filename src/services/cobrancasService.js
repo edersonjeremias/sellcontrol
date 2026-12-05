@@ -661,6 +661,58 @@ export async function getHistoricoCreditos(tenantId, cliente = null) {
   return data || []
 }
 
+
+/**
+ * Onde estão as vendas que ainda dá para cobrar.
+ * Serve de dica quando a busca do importador volta vazia: o engano quase
+ * sempre é a data (ou a live), e a tela só dizia "nenhuma venda encontrada",
+ * deixando a pessoa adivinhar qual dos dois estava errado.
+ *
+ * Reusa buscarVendasParaCobranca em vez de recontar por fora, senão a dica
+ * acabaria divergindo do que o Buscar realmente traz. Varre poucas datas
+ * porque roda em cima de um clique, não em segundo plano.
+ */
+export async function datasComVendasNaoCobradas(tenantId, limite = 3) {
+  const MAX_DATAS = 12
+  const desde = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+  // Ordena por quando a venda foi lançada, não pela data da live: quem digita
+  // uma live de semanas atrás (ou erra a data) precisa justamente dessa, e por
+  // data_live ela ficaria atrás de todas as mais novas, fora do alcance.
+  const { data: linhas, error } = await supabase
+    .from('vendas')
+    .select('data_live')
+    .eq('tenant_id', tid(tenantId))
+    .neq('etapa', 'rascunho')
+    .in('status', [COBRANCA_ENVIADA, 'ENVIADO', 'Vendido', 'VENDIDO'])
+    .is('origem', null)
+    .gte('data_live', desde)
+    .order('created_at', { ascending: false })
+    .limit(600)
+
+  if (error) {
+    console.error('Erro ao procurar datas com venda pendente:', error.message)
+    return []
+  }
+
+  const datas = [...new Set((linhas || []).map(l => l.data_live).filter(Boolean))].slice(0, MAX_DATAS)
+
+  const achados = []
+  for (const data of datas) {
+    if (achados.length >= limite) break
+    // Sem filtrar a live: errar a live é tão comum quanto errar a data
+    const grupos = await buscarVendasParaCobranca(tenantId, data, null)
+    if (!grupos.length) continue
+    achados.push({
+      data,
+      clientes: grupos.length,
+      pecas: grupos.reduce((n, g) => n + (g.itens?.length || 0), 0),
+      lives: [...new Set(grupos.map(g => g.live).filter(Boolean))],
+    })
+  }
+  return achados
+}
+
 // ── Importação ───────────────────────────────────────────────
 export async function buscarVendasParaCobranca(tenantId, dataISO, live) {
   console.log('🔍 Buscando vendas para cobrança:', { dataISO, live, tenantId: tid(tenantId) })
